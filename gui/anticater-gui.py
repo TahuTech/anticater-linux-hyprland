@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""anticater-gui — editor app-mapping.json + kontrol daemon, antarmuka web lokal.
+"""anticater-gui — app-mapping.json editor + daemon control, local web interface.
 
   python3 gui/anticater-gui.py [--port 8099] [--config PATH] [--open]
 
-Server HTTP 127.0.0.1:<port>; buka http://127.0.0.1:<port> di browser.
-Tanpa dependensi tambahan (stdlib); validasi kunci dipinjam dari anticaterd.
-Simpan config atomik; daemon yang dihidupkan GUI ini ikut dimatikan saat GUI tutup.
+HTTP server on 127.0.0.1:<port>; open http://127.0.0.1:<port> in a browser.
+No extra dependencies (stdlib); key validation is borrowed from anticaterd.
+Atomic config saves; a daemon started by this GUI is stopped when the GUI closes.
 """
 
 import argparse
@@ -107,7 +107,7 @@ def empty_slots():
 
 
 def key_table():
-    """Nama tombol yang diterima validator daemon -> keycode."""
+    """Button names accepted by the daemon validator -> keycode."""
     names = set(KEY_ALIASES)
     names.update(n[4:].lower() for n in KEY_BY_NAME if n.startswith("KEY_"))
     table = {}
@@ -134,8 +134,8 @@ def hyprctl_json(*args):
 
 
 def precheck(cfg):
-    """Tolak isian yang akan membuat normalize()/check_config() melempar
-    exception, dengan pesan yang menunjuk profil dan gesturnya."""
+    """Reject values that would make normalize()/check_config() raise, with a
+    message pointing at the profile and its gesture."""
     errs = []
     scopes = [("global", cfg.get("global", {})), *cfg.get("apps", {}).items()]
     for app, scope in scopes:
@@ -1534,11 +1534,11 @@ PAGE = PAGE.replace("/*KEYTABLE*/null", json.dumps(key_table()))
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=None, help="path app-mapping.json")
+    ap.add_argument("--config", default=None, help="path to app-mapping.json")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8099)
     ap.add_argument("--open", action="store_true",
-                    help="buka browser otomatis (xdg-open)")
+                    help="open the browser automatically (xdg-open)")
     args = ap.parse_args(argv)
 
     cfg_path = Path(args.config) if args.config else default_config_path()

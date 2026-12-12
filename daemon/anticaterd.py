@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""anticaterd — daemon pemetaan knob ANTICATER per-aplikasi untuk Hyprland (Wayland).
+"""anticaterd — per-app ANTICATER knob mapping daemon for Hyprland (Wayland).
 
-Alur:
-  evdev knob (grab eksklusif)  -> gestur  -> profil WM_CLASS  -> aksi
-  hyprctl -j activewindow      -> class  -> app-mapping.json  -> key/shortcut/mouse/scroll/command
-  LED ring (kabel): status profil — 2=hijau (global), 4=pelangi (profil app), 0=mati (berhenti)
+Flow:
+  evdev knob (exclusive grab)  -> gesture  -> WM_CLASS profile  -> action
+  hyprctl -j activewindow      -> class    -> app-mapping.json  -> key/shortcut/mouse/scroll/command
+  LED ring (cable): profile status — 2=green (global), 4=rainbow (app profile), 0=off (stopped)
 
-Konfigurasi: app-mapping.json — format kompatibel proyek macOS
-dreamug/anticater-knob-control; di Linux kunci app memakai WM_CLASS
-(mis. "brave-browser"), bukan bundle-id.
+Configuration: app-mapping.json — format compatible with the macOS project
+dreamug/anticater-knob-control; on Linux app keys use WM_CLASS
+(e.g. "brave-browser") instead of bundle-id.
 
-Contoh:
-  python3 anticaterd.py                      # jalankan
-  python3 anticaterd.py --dry-run --no-grab  # uji tanpa eksekusi / grab
+Examples:
+  python3 anticaterd.py                      # run
+  python3 anticaterd.py --dry-run --no-grab  # test without executing / grabbing
   python3 anticaterd.py --list-devices
   python3 anticaterd.py --check-config
 """
@@ -99,7 +99,7 @@ stop = threading.Event()
 # ---------- utilitas ----------
 
 def keycode(name):
-    """Nama kunci manusiawi -> keycode evdev. Raise KeyError bila tak dikenal."""
+    """Human-readable key name -> evdev keycode. Raises KeyError if unknown."""
     base = KEY_ALIASES.get(name.strip().lower(), name.strip().lower())
     code = KEY_BY_NAME["KEY_" + base.upper()]
     # KEY_RESERVED/KEY_MAX/KEY_CNT bukan tombol; KEY_CNT di luar batas kernel
@@ -110,7 +110,7 @@ def keycode(name):
 
 
 def required_keycodes(config):
-    """Kumpulkan semua keycode yang dipakai config + basis statis."""
+    """Collect every keycode used by the config + the static base."""
     keys = {KEY_BY_NAME["KEY_" + n] for n in KEY_ALIASES.values()
             if "KEY_" + n in KEY_BY_NAME}
     for ch in "abcdefghijklmnopqrstuvwxyz0123456789":
@@ -147,7 +147,7 @@ def required_keycodes(config):
 # ---------- penemuan device ----------
 
 def find_keyboard():
-    """Cari node evdev knob: nama persis dulu, lalu vid 0x514c + nama Keyboard."""
+    """Find the knob evdev node: exact name first, then vid 0x514c + name Keyboard."""
     for path in list_devices():
         try:
             d = InputDevice(path)
@@ -173,7 +173,7 @@ def find_keyboard():
 
 
 def hidraw_vendor_paths():
-    """(/dev/hidrawN, vendor, product) dari interface HID dengan use page 0xFF00."""
+    """(/dev/hidrawN, vendor, product) for HID interfaces with usage page 0xFF00."""
     out = []
     base = Path("/sys/class/hidraw")
     if not base.exists():
@@ -203,7 +203,7 @@ def hidraw_vendor_paths():
 # ---------- LED (write-only, efek; hanya via kabel) ----------
 
 class Led:
-    """Saluran LED via hidraw interface vendor (ada hanya saat kabel)."""
+    """LED channel through the hidraw vendor interface (only present when cabled)."""
 
     def __init__(self, path):
         self.path = path
@@ -269,7 +269,7 @@ def load_config(path):
 
 
 def check_action(app, slot, act, errs, depth=0):
-    """Validasi satu aksi; sequence divalidasi per langkah (satu level)."""
+    """Validate one action; sequences are validated per step (one level)."""
     t = act.get("type", "noop")
     if t not in ("key", "shortcut", "mouse", "scroll", "command", "sequence", "noop"):
         errs.append(f"{app}/{slot}: tipe tak dikenal '{t}'")
@@ -309,7 +309,7 @@ def check_action(app, slot, act, errs, depth=0):
 
 
 def check_config(cfg):
-    """Validasi: tipe aksi dikenal, nama kunci ada. Kembalikan daftar error."""
+    """Validate: known action types, key names exist. Returns a list of errors."""
     errs = []
     for scope, items in (("global", [cfg["global"]]),
                          ("apps", [(k, v) for k, v in cfg["apps"].items()])):
@@ -326,7 +326,7 @@ def check_config(cfg):
 # ---------- fokus window ----------
 
 def get_active_class():
-    """WM_CLASS window aktif via hyprctl. None bila gagal/tak ada window."""
+    """Active window WM_CLASS via hyprctl. None on failure / no window."""
     try:
         p = subprocess.run(["hyprctl", "-j", "activewindow"],
                            capture_output=True, text=True, timeout=3)
@@ -355,7 +355,7 @@ NUDGE_SETTLE = 0.03
 
 
 def hyprctl_out(args):
-    """Jalankan hyprctl dengan argumen; kembalikan stdout atau None."""
+    """Run hyprctl with the given arguments; return stdout or None."""
     try:
         p = subprocess.run(["hyprctl", *args], capture_output=True, text=True,
                            timeout=3)
@@ -367,7 +367,7 @@ def hyprctl_out(args):
 
 
 def cursor_pos():
-    """Posisi pointer (x, y) koordinat layout; None bila gagal."""
+    """Pointer position (x, y) in layout coordinates; None on failure."""
     out = hyprctl_out(["cursorpos"])
     if not out:
         return None
@@ -379,7 +379,7 @@ def cursor_pos():
 
 
 def focus_rect():
-    """Rect window aktif (x, y, w, h); None bila gagal / tak ada jendela."""
+    """Active window rect (x, y, w, h); None on failure / no window."""
     out = hyprctl_out(["-j", "activewindow"])
     if not out:
         return None
@@ -394,30 +394,31 @@ def focus_rect():
 
 
 def inside(pos, rect):
-    """True bila pos (x, y) berada di dalam rect (x, y, w, h)."""
+    """True if pos (x, y) is inside rect (x, y, w, h)."""
     return (rect[0] <= pos[0] < rect[0] + rect[2]
             and rect[1] <= pos[1] < rect[1] + rect[3])
 
 
 def warp_pointer(target):
-    """Warp pointer ke posisi absolut (x, y) — hl.dsp.cursor.move bersifat
-    absolut (setara movecursor lama), presisi penuh selama koordinat berada
-    di dalam monitor. True hanya bila dispatch benar-benar diterima (bukan
-    sekadar proses hyprctl berjalan)."""
+    """Warp the pointer to the absolute position (x, y) — hl.dsp.cursor.move is
+    absolute (equivalent to the old movecursor), fully precise as long as the
+    coordinates are inside the monitor. True only when the dispatch was really
+    accepted (not merely that the hyprctl process ran)."""
     out = hyprctl_out(["dispatch",
                        "hl.dsp.cursor.move({ x = %d, y = %d })" % target])
     return bool(out) and "error" not in out.lower()
 
 
 def with_pointer_on_focus(fn, nudge=None):
-    """Jalankan fn dengan pointer di dalam window aktif, lalu kembalikan.
+    """Run fn with the pointer inside the active window, then restore it.
 
-    Aksi mouse/scroll sintesis dikirim ke window di bawah pointer, bukan ke
-    window fokus — pointer diarahkan dulu ke tengah jendela aktif agar gestur
-    knob selalu mengenai aplikasi yang sedang dipakai. Warp dilewati bila
-    pointer sudah berada di jendela aktif; sebelum aksi nudge() dipanggil
-    (motion relatif kecil) karena warp membuang axis berikutnya. Posisi awal
-    pointer dipulihkan di akhir agar sisa motion tidak menumpuk.
+    Synthesized mouse/scroll actions go to the window under the pointer, not
+    the focused window — the pointer is first aimed at the center of the
+    active window so knob gestures always hit the app in use. The warp is
+    skipped when the pointer is already inside the active window; before the
+    action nudge() is called (a small relative motion) because the warp drops
+    the next axis. The initial pointer position is restored at the end so
+    leftover motion does not accumulate.
     """
     cur = cursor_pos()
     rect = focus_rect()
@@ -437,7 +438,7 @@ def with_pointer_on_focus(fn, nudge=None):
 
 
 def resolve_actions(cfg, app):
-    """Profil aktif: apps[app] -> apps[app.lower()] -> global."""
+    """Active profile: apps[app] -> apps[app.lower()] -> global."""
     if app:
         for candidate in (app, app.lower()):
             if candidate in cfg["apps"]:
@@ -448,7 +449,7 @@ def resolve_actions(cfg, app):
 # ---------- aksi ----------
 
 class Actor:
-    """Sintesis input via uinput + eksekusi command lewat shell."""
+    """Input synthesis via uinput + command execution through the shell."""
 
     MOUSE_BUTTONS = (ecodes.BTN_LEFT, ecodes.BTN_RIGHT, ecodes.BTN_MIDDLE)
 
@@ -480,7 +481,7 @@ class Actor:
                 log.warning("uinput gagal (%s) — aksi key/shortcut/mouse/scroll nonaktif", e)
 
     def rebind(self, keys):
-        """Buat ulang uinput dengan keyset baru (dipakai saat config hot-reload)."""
+        """Rebuild uinput with a new keyset (used on config hot-reload)."""
         self._keys = set(keys)
         self._open()
         log.info("uinput dibangun ulang (%d key)", len(self._keys))
@@ -527,10 +528,10 @@ class Actor:
         return True
 
     def nudge(self):
-        """Gerak relatif kecil bolak-balik (netto ~0 px) sebelum aksi.
+        """Small back-and-forth relative motion (net ~0 px) before the action.
 
-        Hyprland membuang event axis dari perangkat sintesis yang dikirim tepat
-        setelah warp absolut; motion relatif lebih dulu memulihkan routing.
+        Hyprland drops axis events from a synthetic device sent right after an
+        absolute warp; a relative motion beforehand restores routing.
         """
         with self._lock:
             if self.ui is None:
@@ -607,7 +608,7 @@ def exec_action(actor, slot, act, app, dry_run):
 # ---------- status global ----------
 
 def make_ctx(cfg, args):
-    """Bungkus state yang diubah thread (profil/LED) dalam objek sederhana."""
+    """Wrap thread-mutated state (profile/LED) in a simple object."""
     class Ctx:
         pass
     ctx = Ctx()
@@ -746,7 +747,7 @@ def main_loop(ctx, actor, keyboard_path):
 
 
 def maybe_reload(ctx, actor):
-    """Muat ulang config bila file berubah (agar edit GUI langsung aktif)."""
+    """Reload the config when the file changes (so GUI edits apply immediately)."""
     try:
         m = Path(ctx.config_path).stat().st_mtime
     except OSError:
@@ -767,7 +768,7 @@ def maybe_reload(ctx, actor):
 
 
 def on_profile_change(ctx, app, dry_run):
-    """Set LED sesuai profil (hanya saat saluran LED ada / kabel terpasang)."""
+    """Set the LED per profile (only when the LED channel exists / cabled)."""
     is_app = app is not None and any(
         c in ctx.cfg["apps"] for c in (app, app.lower()))
     if dry_run:
@@ -786,14 +787,14 @@ def on_profile_change(ctx, app, dry_run):
 
 def parse_args(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--config", default=None, help="path app-mapping.json (default: %(default)s)")
-    p.add_argument("--device", default=None, help="path evdev knob (default: auto-detect)")
-    p.add_argument("--poll-ms", type=int, default=POLL_MS, help="interval cek fokus (ms)")
-    p.add_argument("--dry-run", action="store_true", help="cetak aksi tanpa eksekusi/grab/LED")
-    p.add_argument("--no-grab", action="store_true", help="jangan EVIOCGRAB (event tetap sampai Hyprland)")
-    p.add_argument("--no-led", action="store_true", help="nonaktifkan sinkronisasi LED")
-    p.add_argument("--list-devices", action="store_true", help="cetak perangkat knob + LED lalu keluar")
-    p.add_argument("--check-config", action="store_true", help="validasi config lalu keluar")
+    p.add_argument("--config", default=None, help="path to app-mapping.json (default: %(default)s)")
+    p.add_argument("--device", default=None, help="evdev knob path (default: auto-detect)")
+    p.add_argument("--poll-ms", type=int, default=POLL_MS, help="focus check interval (ms)")
+    p.add_argument("--dry-run", action="store_true", help="print actions without executing/grabbing/LED")
+    p.add_argument("--no-grab", action="store_true", help="do not EVIOCGRAB (events still reach Hyprland)")
+    p.add_argument("--no-led", action="store_true", help="disable LED synchronization")
+    p.add_argument("--list-devices", action="store_true", help="print knob + LED devices then exit")
+    p.add_argument("--check-config", action="store_true", help="validate the config then exit")
     return p.parse_args(argv)
 
 
