@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Probe ANTICATER VK-01 lewat hidraw (dongle / kabel USB).
+"""Probe the ANTICATER VK-01 through hidraw (dongle / USB cable).
 
-Zero dependensi (stdlib saja). Butuh akses baca-tulis ke /dev/hidraw*.
-Kalau PermissionError: pasang rules/60-anticater.rules lalu reload udev,
-atau jalankan dengan sudo.
+Zero dependencies (stdlib only). Needs read-write access to /dev/hidraw*.
+On PermissionError: install rules/60-anticater.rules then reload udev,
+or run with sudo.
 
-Pemakaian:
+Usage:
     python3 probes/probe_hidraw.py --list
     python3 probes/probe_hidraw.py --query-led
     python3 probes/probe_hidraw.py --set-led 3 --color ff0000
@@ -18,7 +18,7 @@ Pemakaian:
     python3 probes/probe_hidraw.py --probe-battery
     python3 probes/probe_hidraw.py --hexdump
 
-Referensi protokol: docs/device-protocol.md
+Protocol reference: docs/device-protocol.md
 """
 
 from __future__ import annotations
@@ -36,11 +36,11 @@ PAYLOAD_LEN = 64
 
 LED_MODE_NAMES = {
     0: "off",
-    1: "merah (constant)",
-    2: "hijau (constant)",
+    1: "red (constant)",
+    2: "green (constant)",
     3: "custom 6 LED",
-    4: "pelangi rotasi searah jarum jam",
-    5: "pelangi rotasi berlawanan jarum jam",
+    4: "rainbow rotating clockwise",
+    5: "rainbow rotating counterclockwise",
 }
 
 
@@ -86,13 +86,13 @@ def id_to_vid_pid(hid_id: str) -> str:
 
 def is_anticater(entry: dict) -> bool:
     hid_id = entry["hid_id"].lower()
-    # vendor 0x514C = LiQi Technology (LQKJ) — pabrikan ANTICATER.
-    # Unit di pasaran (VK-01 / MINI) beda product id (0x8850 / 0x4155, dst).
+    # vendor 0x514C = LiQi Technology (LQKJ) — the ANTICATER manufacturer.
+    # Market units (VK-01 / MINI) differ in product id (0x8850 / 0x4155, etc).
     return "514c" in hid_id or "anticater" in entry["name"].lower()
 
 
 def is_vendor_interface(entry: dict) -> bool:
-    # usage page 0xFF00 (vendor) di report descriptor -> interface config/LED
+    # usage page 0xFF00 (vendor) in the report descriptor -> config/LED interface
     return b"\x06\x00\xff" in entry["desc"]
 
 
@@ -100,7 +100,7 @@ def is_vendor_interface(entry: dict) -> bool:
 
 def to_report(payload: bytes) -> bytes:
     if len(payload) > PAYLOAD_LEN:
-        raise ValueError(f"payload > {PAYLOAD_LEN} byte")
+        raise ValueError(f"payload > {PAYLOAD_LEN} bytes")
     return bytes([REPORT_ID]) + payload.ljust(PAYLOAD_LEN, b"\x00")
 
 
@@ -109,10 +109,10 @@ def write_report(fd: int, payload: bytes) -> None:
         os.write(fd, to_report(payload))
     except OSError as e:
         sys.exit(
-            f"Gagal menulis ke interface (errno {e.errno}): {e.strerror}.\n"
-            "Kalau EINVAL: interface ini tidak punya report id 0x03 — kemungkinan\n"
-            "dongle input-only (tanpa interface vendor 0xFF00). Colok device via\n"
-            "kabel USB (atau pakai BLE) lalu coba lagi."
+            f"Failed to write to the interface (errno {e.errno}): {e.strerror}.\n"
+            "On EINVAL: this interface has no report id 0x03 — probably an\n"
+            "input-only dongle (no vendor interface 0xFF00). Plug the device in via\n"
+            "USB cable (or use BLE) and try again."
         )
 
 
@@ -128,20 +128,20 @@ def open_rw(path: str) -> int:
         return os.open(path, os.O_RDWR)
     except PermissionError:
         sys.exit(
-            f"Tidak bisa buka {path}: PermissionError.\n"
-            "Solusi: pasang rules/60-anticater.rules lalu:\n"
+            f"Cannot open {path}: PermissionError.\n"
+            "Fix: install rules/60-anticater.rules then:\n"
             "  sudo udevadm control --reload-rules && sudo udevadm trigger\n"
-            "atau jalankan probe ini dengan sudo."
+            "or run this probe with sudo."
         )
 
 
 def do_init(fd: int) -> None:
-    """Init dulu sebelum command lain — tanpa ini device tidak merespons."""
+    """Init first, before any other command — without it the device does not respond."""
     write_report(fd, b"\xfb\xfb\xfb")
     resp = read_report(fd, timeout=1.5)
     if resp is None:
-        print("[i] init: tidak ada respons dalam 1.5s "
-              "(mungkin bukan interface vendor, atau device tidur — putar knobnya).")
+        print("[i] init: no response within 1.5s "
+              "(maybe not the vendor interface, or the device is asleep — rotate the knob).")
     else:
         print(f"[i] init response ({len(resp)} byte): {resp.hex(' ')}")
 
@@ -150,18 +150,18 @@ def pick_device(args) -> str:
     entries = hidraw_entries()
     cands = [e for e in entries if is_anticater(e)]
     if not cands:
-        print("Tidak menemukan interface ANTICATER. Jalankan --list dulu.")
-        print("Saran: dongle/kabel tersambung? udev rules sudah terpasang?")
+        print("No ANTICATER interface found. Run --list first.")
+        print("Hint: dongle/cable connected? udev rules installed?")
         sys.exit(2)
     if args.device:
         return args.device
     vendor = [e for e in cands if is_vendor_interface(e)]
     if vendor:
         return vendor[0]["path"]
-    print(f"[i] Interface vendor (usage page 0xFF00) tidak terdeteksi — ini "
-          f"kemungkinan dongle input-only.")
-    print(f"    Channel LED/binding hanya ada saat device dicolok via kabel. "
-          f"Menggunakan {cands[0]['path']}...")
+    print(f"[i] Vendor interface (usage page 0xFF00) not detected — this is "
+          f"probably an input-only dongle.")
+    print(f"    The LED/binding channel only exists when the device is plugged in "
+          f"via cable. Using {cands[0]['path']}...")
     return cands[0]["path"]
 
 
@@ -170,12 +170,12 @@ def pick_device(args) -> str:
 def cmd_list() -> int:
     entries = hidraw_entries()
     if not entries:
-        print("Tidak ada hidraw di sistem ini.")
+        print("No hidraw devices on this system.")
         return 0
-    print(f"{'NODE':<8} {'VID:PID':<14} {'NAMA':<28} {'VENDOR':<7} ANTICATER")
+    print(f"{'NODE':<8} {'VID:PID':<14} {'NAME':<28} {'VENDOR':<7} ANTICATER")
     for e in entries:
-        vendor = "ya" if is_vendor_interface(e) else "-"
-        mark = "YA" if is_anticater(e) else ""
+        vendor = "yes" if is_vendor_interface(e) else "-"
+        mark = "YES" if is_anticater(e) else ""
         print(f"{e['node']:<8} {id_to_vid_pid(e['hid_id']):<14} "
               f"{(e['name'] or '')[:28]:<28} {vendor:<7} {mark}")
     return 0
@@ -196,16 +196,16 @@ def cmd_query_led(args, fd: int) -> int:
     write_report(fd, b"\xfa\xb0\x00")
     resp = read_report(fd, timeout=1.5)
     if resp is None:
-        print("Tidak ada respons untuk query LED (fa b0 00).")
+        print("No response to the LED query (fa b0 00).")
         return 1
     print(f"raw ({len(resp)} byte): {resp.hex(' ')}")
     if len(resp) >= 3 and resp[1] == 0xFA:
         mode = resp[2]
         names = LED_MODE_NAMES
-        print(f"mode LED saat ini: {mode} ({names.get(mode, 'tidak dikenal')})")
+        print(f"current LED mode: {mode} ({names.get(mode, 'unknown')})")
         if len(resp) >= 23:
             colors = [resp[3 + i * 3: 6 + i * 3] for i in range(6)]
-            print("warna Mode 3:", " ".join(f"#{c.hex().upper()}" for c in colors))
+            print("Mode 3 colors:", " ".join(f"#{c.hex().upper()}" for c in colors))
     return 0
 
 
@@ -214,12 +214,12 @@ def parse_colors(arg: str) -> list[bytes]:
     colors = []
     for p in parts:
         if len(p) != 6 or not re.fullmatch(r"[0-9a-fA-F]{6}", p):
-            sys.exit(f"warna harus RRGGBB (mis. ff0000), dapat: {p!r}")
+            sys.exit(f"color must be RRGGBB (e.g. ff0000), got: {p!r}")
         colors.append(bytes.fromhex(p))
     if len(colors) == 1:
         colors = colors * 6
     if len(colors) != 6:
-        sys.exit("--color/--colors butuh 1 atau 6 warna")
+        sys.exit("--color/--colors needs 1 or 6 colors")
     return colors
 
 
@@ -240,18 +240,18 @@ def _set_led(fd: int, mode: int, colors: list[bytes]) -> None:
 def cmd_set_led(args, fd: int) -> int:
     do_init(fd)
     if args.variant == "knobctl":
-        # format CH57x/knobctl: fe b0 <layer+1> 08 ... 50+mode, lalu finish
+        # CH57x/knobctl format: fe b0 <layer+1> 08 ... 50+mode, then finish
         msg = bytes([0xFE, 0xB0, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00,
                      0x01, 0x00, 0x50 + args.set_led])
         write_report(fd, msg)
         write_report(fd, b"\xfd\xfe\xff")
-        print(f"knobctl variant: mode {args.set_led} terkirim.")
+        print(f"knobctl variant: mode {args.set_led} sent.")
         return 0
 
     colors = parse_colors(args.color or args.colors)
     _set_led(fd, args.set_led, colors)
     hex_colors = ",".join(f"#{c.hex().upper()}" for c in colors)
-    print(f"mode {args.set_led} terkirim (varian vk01/WebHID): {hex_colors}")
+    print(f"mode {args.set_led} sent (vk01/WebHID variant): {hex_colors}")
     return 0
 
 
@@ -266,14 +266,14 @@ def cmd_blink(args, fd: int) -> int:
         if i < args.times - 1:
             time.sleep(args.blink_ms / 1000.0)
     _set_led(fd, 3, [on] * 6)
-    print(f"blink selesai: {args.times}x @ {args.blink_ms}ms, warna #{on.hex().upper()}")
+    print(f"blink done: {args.times}x @ {args.blink_ms}ms, color #{on.hex().upper()}")
     return 0
 
 
 def cmd_sniff(args, fd: int) -> int:
     do_init(fd)
-    print(f"Sniff {args.sniff}s... putar/tekan knob, colok/lepas kabel, "
-          "atau biarkan idle (cari report berkala seperti baterai).")
+    print(f"Sniffing {args.sniff}s... rotate/press the knob, plug/unplug the cable, "
+          "or leave it idle (look for periodic reports such as battery).")
     start = time.monotonic()
     deadline = start + args.sniff
     counts: dict[str, int] = {}
@@ -290,14 +290,14 @@ def cmd_sniff(args, fd: int) -> int:
         counts[sig] = counts.get(sig, 0) + 1
         if sig not in first_seen:
             first_seen[sig] = (t, resp)
-            print(f"[{t:7.1f}] (pertama) {resp.hex(' ')}")
+            print(f"[{t:7.1f}] (first) {resp.hex(' ')}")
 
-    print("\nRingkasan paket masuk:")
+    print("\nIncoming packet summary:")
     for sig, n in sorted(counts.items(), key=lambda kv: -kv[1]):
         t0, data = first_seen[sig]
-        print(f"  {sig}  x{n:<4} pertama @{t0:.1f}s: {data.hex(' ')[:88]}")
-    print("\nCek baterai: paket yang muncul berkala dengan satu byte 0..100 ")
-    print("di posisi tetap -> kemungkinan besar persentase baterai.")
+        print(f"  {sig}  x{n:<4} first @{t0:.1f}s: {data.hex(' ')[:88]}")
+    print("\nBattery check: a packet that appears periodically with one byte 0..100 ")
+    print("at a fixed position -> most likely the battery percentage.")
     return 0
 
 
@@ -321,8 +321,8 @@ def cmd_query_layer(args, fd: int) -> int:
     return 0
 
 
-# Query spekulatif: opcode yang belum terdokumentasi, dicoba untuk
-# menemukan saluran baterai. Kemungkinan besar banyak yang tidak merespons.
+# Speculative query: undocumented opcodes, tried in order to find the
+# battery channel. Most of them probably will not respond.
 BATTERY_QUERIES = [
     b"\xfa\xb1\x00", b"\xfa\xb1\x01", b"\xfa\xb2\x00", b"\xfa\x18\x00",
     b"\xfa\x1a\x00", b"\xfa\xff\x00", b"\xfa\x00\x00", b"\xfa\xb0\x01",
@@ -332,7 +332,7 @@ BATTERY_QUERIES = [
 
 def cmd_probe_battery(args, fd: int) -> int:
     do_init(fd)
-    print("Mencoba query spekulatif (opcode belum terdokumentasi).")
+    print("Trying speculative queries (undocumented opcodes).")
     hit = 0
     for q in BATTERY_QUERIES:
         write_report(fd, q)
@@ -343,8 +343,8 @@ def cmd_probe_battery(args, fd: int) -> int:
             hit += 1
             print(f"  query {q.hex(' '):<14} -> {resp.hex(' ')}")
     if hit == 0:
-        print("Tidak ada respons untuk query spekulatif mana pun.")
-        print("Kemungkinan saluran baterai tidak ada di jalur USB.")
+        print("No response to any speculative query.")
+        print("The battery channel probably does not exist over USB.")
     return 0
 
 
@@ -363,34 +363,34 @@ def hexdump(data: bytes, width: int = 16) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--device", help="/dev/hidrawN spesifik (default: deteksi otomatis)")
+    ap.add_argument("--device", help="specific /dev/hidrawN (default: auto-detect)")
     ap.add_argument("--variant", choices=["vk01", "knobctl"], default="vk01",
-                    help="varian format protokol (default vk01/WebHID, terverifikasi di Linux)")
+                    help="protocol format variant (default vk01/WebHID, verified on Linux)")
 
     group = ap.add_mutually_exclusive_group(required=True)
-    group.add_argument("--list", action="store_true", help="daftar hidraw + deteksi device")
+    group.add_argument("--list", action="store_true", help="list hidraw nodes + detect the device")
     group.add_argument("--hexdump", action="store_true", help="hexdump report descriptor")
-    group.add_argument("--query-led", action="store_true", help="baca mode LED + warna (fa b0 00)")
+    group.add_argument("--query-led", action="store_true", help="read LED mode + colors (fa b0 00)")
     group.add_argument("--set-led", type=int, metavar="MODE",
-                       help="set mode LED 0-5 (dengan --color/--colors untuk mode 3)")
+                       help="set LED mode 0-5 (with --color/--colors for mode 3)")
     group.add_argument("--blink", metavar="RRGGBB",
-                       help="simulasi blink: toggle warna / hitam (mode 3)")
-    group.add_argument("--sniff", type=int, metavar="DETIK",
-                       help="dump semua input report selama N detik")
+                       help="blink simulation: toggle color / black (mode 3)")
+    group.add_argument("--sniff", type=int, metavar="SECONDS",
+                       help="dump all input reports for N seconds")
     group.add_argument("--query-layer", type=int, choices=[1, 2, 3], metavar="LAYER",
-                       help="baca binding layer (fa 19 00 <layer>)")
+                       help="read layer bindings (fa 19 00 <layer>)")
     group.add_argument("--probe-battery", action="store_true",
-                       help="coba opcode query spekulatif untuk baterai")
+                       help="try speculative battery query opcodes")
 
-    ap.add_argument("--color", metavar="RRGGBB", help="satu warna -> semua 6 LED (mode 3)")
+    ap.add_argument("--color", metavar="RRGGBB", help="one color -> all 6 LEDs (mode 3)")
     ap.add_argument("--colors", metavar="RRGGBB,...",
-                    help="6 warna, satu per LED (mode 3)")
-    ap.add_argument("--blink-ms", type=int, default=500, help="interval blink (ms)")
-    ap.add_argument("--times", type=int, default=8, help="jumlah kedip")
+                    help="6 colors, one per LED (mode 3)")
+    ap.add_argument("--blink-ms", type=int, default=500, help="blink interval (ms)")
+    ap.add_argument("--times", type=int, default=8, help="number of blinks")
     args = ap.parse_args()
 
     if args.set_led is not None and args.variant == "vk01" and not (args.color or args.colors):
-        sys.exit("--set-led (varian vk01) butuh --color atau --colors")
+        sys.exit("--set-led (vk01 variant) needs --color or --colors")
 
     if args.list:
         return cmd_list()

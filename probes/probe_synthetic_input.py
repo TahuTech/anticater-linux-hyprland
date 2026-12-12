@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Uji satu-jalan: apakah event sintetis (wheel/klik) sampai ke aplikasi di sesi Hyprland ini.
+"""One-shot test: do synthetic events (wheel/click) reach applications in this Hyprland session?
 
-Dipakai untuk memverifikasi perbaikan Hyprland setelah update — tidak butuh knob
-ANTICATER, injeksi via uinput langsung (python-evdev).
+Used to verify the Hyprland fix after an update — no ANTICATER knob needed,
+injection goes straight through uinput (python-evdev).
 
-Cara pakai: jalankan DI DALAM sesi Hyprland (terminal biasa):
+How to run: run INSIDE the Hyprland session (a normal terminal):
     python3 probes/probe_synthetic_input.py
 
-Yang diuji (window jendela uji XWayland, pointer & fokus diarahkan otomatis):
-  [1] tombol  KEY_PAGEDOWN     -> kontrol fokus (0.57.2: sampai)
-  [2] motion  REL_X            -> kontrol (0.57.2: kursor bergerak, enter-notify)
-  [3] wheel   REL_WHEEL x3     -> gejala bug (0.57.2: JATUH)
-  [4] klik    BTN_LEFT         -> info tambahan (0.57.2: sampai)
+What is tested (XWayland test window; pointer & focus aimed automatically):
+  [1] key    KEY_PAGEDOWN     -> focus control (0.57.2: arrives)
+  [2] motion REL_X            -> control (0.57.2: cursor moves, enter-notify)
+  [3] wheel  REL_WHEEL x3     -> bug symptom (0.57.2: DROPS)
+  [4] click  BTN_LEFT         -> extra info (0.57.2: arrives)
 
-Keluar: 0 = wheel sampai (perbaikan), 1 = wheel masih jatuh (workaround tetap),
-        2 = window uji tidak ditemukan / error. Key & klik hanya info tambahan
-        (listener GTK terkadang flaky di 0.57.2, bukan penentu veredik).
+Exit: 0 = wheel arrives (fix), 1 = wheel still drops (keep workaround),
+      2 = test window not found / error. Key & click are extra info only
+      (the GTK listener is sometimes flaky on 0.57.2, not the verdict).
 
-Catatan implementasi (kondisi 0.57.2 di mesin ini):
-  - Jangan `Gtk.Widget.add_events`/mask — membuat GTK berhenti menerima SEMUA
-    event (teruji: key ikut hilang). Default mask GTK sudah cukup.
-  - Nama event Gdk pakai underscore: ENTER_NOTIFY, KEY_PRESS, BUTTON_PRESS, dst.
+Implementation notes (0.57.2 conditions on this machine):
+  - Do not use `Gtk.Widget.add_events`/mask — it makes GTK stop receiving ALL
+    events (tested: keys vanish too). The default GTK mask is enough.
+  - Gdk event names use underscores: ENTER_NOTIFY, KEY_PRESS, BUTTON_PRESS, etc.
 """
 
 import json
@@ -35,12 +35,12 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
 
-os.environ.setdefault("GDK_BACKEND", "x11")  # window uji via Xwayland (deterministik)
+os.environ.setdefault("GDK_BACKEND", "x11")  # test window via Xwayland (deterministic)
 
 import evdev
 
-WINDOW_TITLE = "uji sintetis"
-events = []          # [(detik, nama_event)]
+WINDOW_TITLE = "synthetic test"
+events = []          # [(seconds, event_name)]
 lock = threading.Lock()
 
 
@@ -50,7 +50,7 @@ def rec(name):
 
 
 class Window(Gtk.Window):
-    """Listener minimal — pola yang terbukti stabil (tanpa add_events)."""
+    """Minimal listener — the pattern proven stable (no add_events)."""
     def __init__(self):
         super().__init__(title=WINDOW_TITLE)
         self.set_default_size(480, 360)
@@ -80,9 +80,9 @@ def hyprctl_json(args):
 
 
 def focus_and_center():
-    """Fokuskan window uji; kembalikan (x, y) tengahnya dari geometri aktif."""
+    """Focus the test window; return the center (x, y) of its active geometry."""
     addr = None
-    for _ in range(12):  # tunggu window terdaftar (race dgn mapping)
+    for _ in range(12):  # wait for the window to be registered (race with mapping)
         clients = hyprctl_json(["-j", "clients"]) or []
         addr = next((c["address"] for c in clients
                      if c.get("title") == WINDOW_TITLE), None)
@@ -107,18 +107,18 @@ def warp(x, y):
 def main():
     exit_code = [2]
     Window()
-    print("READY — window uji terbuka, jalankan urutan...", flush=True)
+    print("READY — test window open, running the sequence...", flush=True)
 
     def run_sequence():
         try:
             center = focus_and_center()
             if not center:
-                print("GAGAL: window uji tidak terfokus (cek sesi Hyprland).", flush=True)
+                print("FAILED: test window not focused (check the Hyprland session).", flush=True)
                 return
             time.sleep(0.5)
             warp(*center)
             time.sleep(0.5)
-            warp(center[0] + 80, center[1] + 60)  # geser sedikit supaya enter tercatat
+            warp(center[0] + 80, center[1] + 60)  # shift a bit so enter is recorded
             time.sleep(0.3)
 
             ui = evdev.UInput(name="wt", events={
@@ -134,18 +134,18 @@ def main():
                     ui.write(evdev.ecodes.EV_KEY, c, v)
                     ui.syn()
 
-                print("[1] tombol PageDown (kontrol fokus)", flush=True)
+                print("[1] key PageDown (focus control)", flush=True)
                 key(evdev.ecodes.KEY_PAGEDOWN, 1); time.sleep(0.05)
                 key(evdev.ecodes.KEY_PAGEDOWN, 0)
                 time.sleep(0.5)
 
                 print("[2] motion REL_X", flush=True); rel(evdev.ecodes.REL_X, 12); time.sleep(0.6)
-                print("[3] wheel REL_WHEEL turun x3", flush=True)
+                print("[3] wheel REL_WHEEL down x3", flush=True)
                 for _ in range(3):
                     rel(evdev.ecodes.REL_WHEEL, 1)
                     time.sleep(0.15)
                 time.sleep(0.6)
-                print("[4] klik kiri (tahan 50ms)", flush=True)
+                print("[4] left click (held 50 ms)", flush=True)
                 key(evdev.ecodes.BTN_LEFT, 1); time.sleep(0.05); key(evdev.ecodes.BTN_LEFT, 0)
                 time.sleep(0.8)
             finally:
@@ -157,21 +157,21 @@ def main():
             click_ok = any("BUTTON" in n for n in names)
             key_ok = any("KEY" in n for n in names)
 
-            print("\n=== HASIL (veredik = wheel; key/klik info karena listener GTK "
-                  "terkadang flaky di 0.57.2) ===", flush=True)
-            print("  wheel   REL_WHEEL    : %s" % ("SAMPAI — sintetis didukung!" if wheel_ok else "JATUH (bug Hyprland)"), flush=True)
-            print("  motion  REL_X        : %s (kontrol, info)" % ("SAMPAI" if motion_ok else "terlewat"), flush=True)
-            print("  tombol  KEY_PAGEDOWN : %s (kontrol, info)" % ("SAMPAI" if key_ok else "terlewat"), flush=True)
-            print("  klik    BTN_LEFT     : %s (info)" % ("SAMPAI" if click_ok else "terlewat"), flush=True)
-            print("  (event tercatat: %s)" % (", ".join(sorted(set(names))) if names else "tidak ada"), flush=True)
+            print("\n=== RESULT (verdict = wheel; key/click are info because the GTK "
+                  "listener is sometimes flaky on 0.57.2) ===", flush=True)
+            print("  wheel   REL_WHEEL    : %s" % ("ARRIVES — synthetic input supported!" if wheel_ok else "DROPS (Hyprland bug)"), flush=True)
+            print("  motion  REL_X        : %s (control, info)" % ("ARRIVES" if motion_ok else "missed"), flush=True)
+            print("  key     KEY_PAGEDOWN : %s (control, info)" % ("ARRIVES" if key_ok else "missed"), flush=True)
+            print("  click   BTN_LEFT     : %s (info)" % ("ARRIVES" if click_ok else "missed"), flush=True)
+            print("  (events recorded: %s)" % (", ".join(sorted(set(names))) if names else "none"), flush=True)
             if wheel_ok:
-                print("\nKESIMPULAN: wheel sintetis SUDAH didukung — kembalikan profil "
-                      "Spotify ke type: scroll, lalu konfirmasi manual: putar knob di "
-                      "Spotify.", flush=True)
+                print("\nCONCLUSION: synthetic wheel is SUPPORTED now — restore the "
+                      "Spotify profile to type: scroll, then confirm manually: rotate "
+                      "the knob in Spotify.", flush=True)
                 exit_code[0] = 0
             else:
-                print("\nKESIMPULAN: wheel sintetis masih dibuang — pertahankan workaround "
-                      "PageUp/PageDown (config saat ini).", flush=True)
+                print("\nCONCLUSION: synthetic wheel is still dropped — keep the "
+                      "PageUp/PageDown workaround (current config).", flush=True)
                 exit_code[0] = 1
         finally:
             GLib.idle_add(Gtk.main_quit)

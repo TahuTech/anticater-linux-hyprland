@@ -1,12 +1,12 @@
-# ANTICATER VK-01 — akses user ke hidraw & input tanpa sudo
-# Pasang: sudo cp 60-anticater.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
-# User juga perlu anggota grup `input`: sudo usermod -aG input $USER (lalu logout/login)
+# ANTICATER VK-01 — user access to hidraw & input without sudo
+# Install: sudo cp 60-anticater.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger
+# The user must also be in the `input` group: sudo usermod -aG input $USER (then log out/in)
 
-# Interface vendor HID (config + LED) — kabel & dongle
+# Vendor HID interface (config + LED) — cable & dongle
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="514c", ATTRS{idProduct}=="8850", MODE="0660", GROUP="input", TAG+="uaccess"
 
-# Node event input (keyboard interface: gestur) — kabel & dongle
+# Input event nodes (keyboard interface: gestures) — cable & dongle
 SUBSYSTEM=="input", ATTRS{idVendor}=="514c", ATTRS{idProduct}=="8850", TAG+="uaccess"
 
-# Mode BLE — match berdasarkan nama device (HID over GATT tidak punya idVendor USB)
+# BLE mode — match by device name (HID over GATT has no USB idVendor)
 SUBSYSTEM=="input", ATTRS{name}=="ANTICATER*", TAG+="uaccess"

@@ -32,9 +32,9 @@ from pathlib import Path
 
 from evdev import InputDevice, UInput, ecodes, list_devices
 
-# evdev >=1.x: ecodes.KEY = {code: "KEY_NAMA"} — balik jadi nama -> code.
-# Kode dengan beberapa nama (mis. 113: KEY_MIN_INTERESTING & KEY_MUTE) berupa
-# tuple/list, tergantung versi python-evdev, jadi tiap namanya dipecah.
+# evdev >=1.x: ecodes.KEY = {code: "KEY_NAME"} — invert it to name -> code.
+# Codes with several names (e.g. 113: KEY_MIN_INTERESTING & KEY_MUTE) are a
+# tuple/list depending on the python-evdev version, so each name is split out.
 KEY_BY_NAME = {name: code for code, names in ecodes.KEY.items()
                for name in ((names,) if isinstance(names, str) else names)}
 
@@ -44,7 +44,7 @@ VID_PID_CABLE = (0x514C, 0x8850)
 
 SLOT_NAMES = ("rotate_left", "rotate_right", "press",
               "press_rotate_left", "press_rotate_right")
-SLOTS = {  # keycode evdev -> slot gestur (terverifikasi di hardware)
+SLOTS = {  # evdev keycode -> gesture slot (verified on hardware)
     114: "rotate_left",        # KEY_VOLUMEDOWN
     115: "rotate_right",       # KEY_VOLUMEUP
     113: "press",              # KEY_MUTE
@@ -53,15 +53,15 @@ SLOTS = {  # keycode evdev -> slot gestur (terverifikasi di hardware)
 }
 KEY_MUTE = 113
 
-PRESS_GRACE = 0.18   # detik: jika rotasi muncul, batal aksi press (hold+rotate)
-POLL_MS = 700        # interval cek fokus aktif
-RETRY_S = 2.0        # jeda coba-buka ulang device
+PRESS_GRACE = 0.18   # seconds: if rotation appears, cancel the press action (hold+rotate)
+POLL_MS = 700        # active focus check interval
+RETRY_S = 2.0        # delay before retrying to open the device
 
-LED_MODE_GLOBAL = 2  # hijau
-LED_MODE_APP = 4     # pelangi
+LED_MODE_GLOBAL = 2  # green
+LED_MODE_APP = 4     # rainbow
 LED_MODE_OFF = 0
 
-# Nama kunci manusiawi -> stem nama KEY_* evdev
+# Human-readable key names -> evdev KEY_* name stem
 KEY_ALIASES = {
     "command": "LEFTMETA", "cmd": "LEFTMETA", "meta": "LEFTMETA",
     "super": "LEFTMETA", "win": "LEFTMETA",
@@ -96,14 +96,14 @@ log = logging.getLogger("anticaterd")
 stop = threading.Event()
 
 
-# ---------- utilitas ----------
+# ---------- utilities ----------
 
 def keycode(name):
     """Human-readable key name -> evdev keycode. Raises KeyError if unknown."""
     base = KEY_ALIASES.get(name.strip().lower(), name.strip().lower())
     code = KEY_BY_NAME["KEY_" + base.upper()]
-    # KEY_RESERVED/KEY_MAX/KEY_CNT bukan tombol; KEY_CNT di luar batas kernel
-    # dan membuat pembuatan perangkat uinput gagal seluruhnya
+    # KEY_RESERVED/KEY_MAX/KEY_CNT are not keys; KEY_CNT is beyond the kernel
+    # limit and makes uinput device creation fail entirely
     if not 0 < code < ecodes.KEY_MAX:
         raise KeyError(name)
     return code
@@ -119,8 +119,8 @@ def required_keycodes(config):
             keys.add(KEY_BY_NAME["KEY_" + n])
     for i in range(1, 13):
         keys.add(KEY_BY_NAME["KEY_F%d" % i])
-    # config = {"global": {slot: aksi}, "apps": {app: {slot: aksi}}}
-    # Data rusak dilewati: kegagalan di sini mematikan daemon / thread fokus.
+    # config = {"global": {slot: action}, "apps": {app: {slot: action}}}
+    # Corrupt data is skipped: a failure here kills the daemon / focus thread.
     for profile in (config.get("global", {}), *config.get("apps", {}).values()):
         for slot in profile.values():
             if not isinstance(slot, dict):
@@ -140,11 +140,11 @@ def required_keycodes(config):
                     try:
                         keys.add(keycode(n))
                     except KeyError:
-                        pass  # divalidasi terpisah di --check-config
+                        pass  # validated separately in --check-config
     return keys
 
 
-# ---------- penemuan device ----------
+# ---------- device discovery ----------
 
 def find_keyboard():
     """Find the knob evdev node: exact name first, then vid 0x514c + name Keyboard."""
@@ -200,7 +200,7 @@ def hidraw_vendor_paths():
     return out
 
 
-# ---------- LED (write-only, efek; hanya via kabel) ----------
+# ---------- LED (write-only, effects; cable only) ----------
 
 class Led:
     """LED channel through the hidraw vendor interface (only present when cabled)."""
@@ -209,11 +209,11 @@ class Led:
         self.path = path
         try:
             self.fd = os.open(path, os.O_RDWR)
-            os.write(self.fd, b"\xfb\xfb\xfb")  # init, sama seperti probe
-            log.info("LED siap: %s", path)
+            os.write(self.fd, b"\xfb\xfb\xfb")  # init, same as the probe
+            log.info("LED ready: %s", path)
         except OSError as e:
             self.fd = None
-            log.warning("LED tidak bisa dibuka %s: %s", path, e)
+            log.warning("cannot open LED %s: %s", path, e)
 
     def set_mode(self, mode):
         if self.fd is None:
@@ -224,7 +224,7 @@ class Led:
             os.write(self.fd, b"\xFD\xFE\xFF")  # finish
             return True
         except OSError as e:
-            log.warning("tulis LED gagal: %s", e)
+            log.warning("LED write failed: %s", e)
             return False
 
     def close(self):
@@ -236,7 +236,7 @@ class Led:
             self.fd = None
 
 
-# ---------- konfigurasi ----------
+# ---------- configuration ----------
 
 def default_config_path():
     env = os.environ.get("ANTICATER_CONFIG")
@@ -264,7 +264,7 @@ def load_config(path):
         "apps": {k: norm(v) for k, v in raw.get("apps", {}).items()},
     }
     if not raw.get("global"):
-        log.warning("config tanpa bagian 'global' — semua slot fallback noop")
+        log.warning("config has no global section — all slots fall back to noop")
     return cfg
 
 
@@ -272,38 +272,38 @@ def check_action(app, slot, act, errs, depth=0):
     """Validate one action; sequences are validated per step (one level)."""
     t = act.get("type", "noop")
     if t not in ("key", "shortcut", "mouse", "scroll", "command", "sequence", "noop"):
-        errs.append(f"{app}/{slot}: tipe tak dikenal '{t}'")
+        errs.append(f"{app}/{slot}: unknown type '{t}'")
         return
     if t in ("key", "shortcut", "command"):
         keys = act.get("keys")
         if not isinstance(keys, list) or not keys:
-            errs.append(f"{app}/{slot}: butuh 'keys' (daftar)")
+            errs.append(f"{app}/{slot}: needs 'keys' (list)")
             return
         if t in ("key", "shortcut"):
             for n in keys:
                 try:
                     keycode(n)
                 except KeyError:
-                    errs.append(f"{app}/{slot}: kunci tak dikenal '{n}'")
+                    errs.append(f"{app}/{slot}: unknown key '{n}'")
     elif t == "scroll":
         d = (act.get("keys") or ["down"])[0]
         if d not in ("up", "down", "left", "right"):
-            errs.append(f"{app}/{slot}: arah scroll '{d}' tak dikenal")
+            errs.append(f"{app}/{slot}: unknown scroll direction '{d}'")
     elif t == "mouse":
         btn = act.get("keys", ["left"])[0]
         if btn not in ("left", "right", "middle"):
-            errs.append(f"{app}/{slot}: tombol mouse '{btn}' tak dikenal")
+            errs.append(f"{app}/{slot}: unknown mouse button '{btn}'")
     elif t == "sequence":
         steps = act.get("steps")
         if not isinstance(steps, list) or not steps:
-            errs.append(f"{app}/{slot}: sequence butuh 'steps' (daftar aksi)")
+            errs.append(f"{app}/{slot}: sequence needs 'steps' (list of actions)")
             return
         if depth > 0:
-            errs.append(f"{app}/{slot}: sequence bersarang tak didukung")
+            errs.append(f"{app}/{slot}: nested sequences are not supported")
             return
         for i, step in enumerate(steps):
             if not isinstance(step, dict):
-                errs.append(f"{app}/{slot}[{i}]: langkah bukan objek aksi")
+                errs.append(f"{app}/{slot}[{i}]: step is not an action object")
                 continue
             check_action(app, f"{slot}[{i}]", step, errs, depth + 1)
 
@@ -323,7 +323,7 @@ def check_config(cfg):
     return errs
 
 
-# ---------- fokus window ----------
+# ---------- window focus ----------
 
 def get_active_class():
     """Active window WM_CLASS via hyprctl. None on failure / no window."""
@@ -341,13 +341,13 @@ def get_active_class():
     return cls if cls and cls != "invalid" else None
 
 
-# ---------- arah pointer (untuk aksi mouse/scroll) ----------
+# ---------- pointer targeting (for mouse/scroll actions) ----------
 
-# Hyprland 0.57.2: warp absolut (hl.dsp.cursor.move) memindahkan kursor, tetapi
-# event axis (REL_WHEEL/REL_HWHEEL) dari perangkat sintesis yang dikirim tepat
-# sesudahnya TIDAK sampai ke klien. Satu langkah motion relatif dari perangkat
-# uinput yang sama lebih dulu memulihkan pengiriman (terukur, lihat
-# docs/progress.md). Karena itu setiap aksi mouse/scroll didahului nudge().
+# Hyprland 0.57.2: an absolute warp (hl.dsp.cursor.move) moves the cursor, but
+# axis events (REL_WHEEL/REL_HWHEEL) from a synthetic device sent right after
+# it do NOT reach the client. One relative motion step from the same uinput
+# device beforehand restores delivery (measured, see docs/progress.md). That is
+# why every mouse/scroll action is preceded by nudge().
 WARP_SETTLE = 0.05
 NUDGE_PX = 3
 NUDGE_GAP = 0.01
@@ -446,7 +446,7 @@ def resolve_actions(cfg, app):
     return cfg["global"]
 
 
-# ---------- aksi ----------
+# ---------- actions ----------
 
 class Actor:
     """Input synthesis via uinput + command execution through the shell."""
@@ -475,16 +475,16 @@ class Actor:
                                         ecodes.REL_WHEEL, ecodes.REL_HWHEEL],
                     },
                     name="anticaterd", vendor=VID_ANTICATER)
-                log.info("uinput siap: %s", self.ui.name)
+                log.info("uinput ready: %s", self.ui.name)
             except OSError as e:
                 self.ui = None
-                log.warning("uinput gagal (%s) — aksi key/shortcut/mouse/scroll nonaktif", e)
+                log.warning("uinput failed (%s) — key/shortcut/mouse/scroll actions disabled", e)
 
     def rebind(self, keys):
         """Rebuild uinput with a new keyset (used on config hot-reload)."""
         self._keys = set(keys)
         self._open()
-        log.info("uinput dibangun ulang (%d key)", len(self._keys))
+        log.info("uinput rebuilt (%d keys)", len(self._keys))
 
     def chord(self, codes):
         with self._lock:
@@ -513,11 +513,12 @@ class Actor:
             if self.ui is None:
                 return False
             axis, val = {
-                # Arah terukur di Hyprland 0.57.2 (uji /tmp/uji3/t_dir.py,
-                # jendela GTK): REL_WHEEL +1 -> GDK UP, -1 -> GDK DOWN (sama di
-                # backend Wayland dan XWayland). REL_HWHEEL +1 -> LEFT di
-                # klien Wayland, tetapi RIGHT di XWayland, jadi arah mendatar
-                # ikut konvensi evdev/X11 dan tak bisa benar di kedua backend.
+                # Direction measured on Hyprland 0.57.2 (test /tmp/uji3/t_dir.py,
+                # GTK window): REL_WHEEL +1 -> GDK UP, -1 -> GDK DOWN (same on
+                # the Wayland and XWayland backends). REL_HWHEEL +1 -> LEFT on
+                # Wayland clients, but RIGHT on XWayland, so the horizontal
+                # direction follows the evdev/X11 convention and cannot be
+                # right on both backends.
                 "up": (ecodes.REL_WHEEL, 1),
                 "down": (ecodes.REL_WHEEL, -1),
                 "left": (ecodes.REL_HWHEEL, -1),
@@ -546,7 +547,7 @@ class Actor:
         try:
             subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         except OSError as e:
-            log.warning("command gagal %s: %s", argv, e)
+            log.warning("command failed %s: %s", argv, e)
 
     def close(self):
         with self._lock:
@@ -557,7 +558,7 @@ class Actor:
 
 def exec_action(actor, slot, act, app, dry_run):
     if not isinstance(act, dict):
-        log.warning("%s/%s: lewati aksi bukan objek", app, slot)
+        log.warning("%s/%s: skipping non-object action", app, slot)
         return
     t = act.get("type", "noop")
     desc = act.get("description", "")
@@ -566,7 +567,7 @@ def exec_action(actor, slot, act, app, dry_run):
     if t == "sequence":
         for i, step in enumerate(act.get("steps") or []):
             if not isinstance(step, dict):
-                log.warning("%s/%s: lewati langkah %d bukan objek aksi", app, slot, i + 1)
+                log.warning("%s/%s: skipping step %d, not an action object", app, slot, i + 1)
                 continue
             exec_action(actor, f"{slot}[{i+1}]", step, app, dry_run)
         return
@@ -578,34 +579,34 @@ def exec_action(actor, slot, act, app, dry_run):
         try:
             codes = [keycode(n) for n in act.get("keys", [])]
         except KeyError as e:
-            log.warning("%s/%s: lewati kunci tak dikenal %s", app, slot, e)
+            log.warning("%s/%s: skipping unknown key %s", app, slot, e)
             return
         if actor.chord(codes):
             log.info("%-16s %-16s -> %s %s", slot, app or "?", t, act.get("keys"))
     elif t == "scroll":
         direction = (act.get("keys") or ["down"])[0]
         if direction not in ("up", "down", "left", "right"):
-            log.warning("%s/%s: arah scroll tak dikenal '%s'", app, slot, direction)
+            log.warning("%s/%s: unknown scroll direction '%s'", app, slot, direction)
             return
         with_pointer_on_focus(lambda: actor.scroll(direction), actor.nudge)
-        log.info("%-16s %-16s -> scroll %s (pointer -> fokus)", slot, app or "?",
+        log.info("%-16s %-16s -> scroll %s (pointer -> focus)", slot, app or "?",
                  act.get("keys"))
     elif t == "mouse":
         btn = (act.get("keys") or ["left"])[0]
         if btn not in ("left", "right", "middle"):
-            log.warning("%s/%s: tombol mouse tak dikenal '%s'", app, slot, btn)
+            log.warning("%s/%s: unknown mouse button '%s'", app, slot, btn)
             return
         code = {"left": ecodes.BTN_LEFT, "right": ecodes.BTN_RIGHT,
                 "middle": ecodes.BTN_MIDDLE}[btn]
         with_pointer_on_focus(lambda: actor.click(code), actor.nudge)
-        log.info("%-16s %-16s -> klik mouse %s (pointer -> fokus)", slot,
+        log.info("%-16s %-16s -> mouse click %s (pointer -> focus)", slot,
                  app or "?", btn)
     elif t == "command":
         actor.run_cmd(act["keys"])
         log.info("%-16s %-16s -> command %s", slot, app or "?", act["keys"])
 
 
-# ---------- status global ----------
+# ---------- global state ----------
 
 def make_ctx(cfg, args):
     """Wrap thread-mutated state (profile/LED) in a simple object."""
@@ -626,14 +627,14 @@ def make_ctx(cfg, args):
                 ctx.led = Led(path)
                 break
         if ctx.led is None:
-            log.info("LED tidak tersedia (kemungkinan pakai dongle) — status via log saja")
+            log.info("LED not available (probably using the dongle) — status via log only")
     return ctx
 
 
 # ---------- input loop ----------
 
 def handle_key(ctx, actor, code, value):
-    if value == 2:  # auto-repeat, abaikan
+    if value == 2:  # auto-repeat, ignore
         return
     slot = SLOTS.get(code)
     app = ctx.app
@@ -647,7 +648,7 @@ def handle_key(ctx, actor, code, value):
     if slot is None or value != 1:
         return
     if slot in ("press_rotate_left", "press_rotate_right") and ctx.press_deadline:
-        ctx.press_deadline = None  # hold+rotate: batal aksi press biasa
+        ctx.press_deadline = None  # hold+rotate: cancel the regular press action
     try:
         act = resolve_actions(ctx.cfg, app)[slot]
     except KeyError:
@@ -658,10 +659,10 @@ def handle_key(ctx, actor, code, value):
 def open_device(path, grab):
     dev = InputDevice(path)
     if grab:
-        dev.grab()  # EVIOCGRAB: hanya daemon yang menerima event knob
+        dev.grab()  # EVIOCGRAB: only the daemon receives knob events
         log.info("grab: %s (%s)", path, dev.name)
     else:
-        log.info("tanpa grab: %s (%s)", path, dev.name)
+        log.info("without grab: %s (%s)", path, dev.name)
     return dev
 
 
@@ -679,7 +680,7 @@ def main_loop(ctx, actor, keyboard_path):
             if cls and cls != ctx.app:
                 with lock:
                     ctx.app = cls
-                    start = None  # LED update di bawah, di luar lock
+                    start = None  # LED update below, outside the lock
                 on_profile_change(ctx, cls, ctx.args.dry_run)
             elif cls is None and ctx.app is not None:
                 with lock:
@@ -695,13 +696,13 @@ def main_loop(ctx, actor, keyboard_path):
             if dev is None:
                 path = keyboard_path if keyboard_path else find_keyboard()
                 if path is None:
-                    log.warning("knob tidak ditemukan — coba lagi %ss", RETRY_S)
+                    log.warning("knob not found — retrying in %ss", RETRY_S)
                     stop.wait(RETRY_S)
                     continue
                 try:
                     dev = open_device(path, not (ctx.args.dry_run or ctx.args.no_grab))
                 except OSError as e:
-                    log.warning("buka %s gagal: %s — coba lagi", path, e)
+                    log.warning("opening %s failed: %s — retrying", path, e)
                     stop.wait(RETRY_S)
                     continue
             timeout = 0.2
@@ -710,7 +711,7 @@ def main_loop(ctx, actor, keyboard_path):
             try:
                 r, _, _ = select.select([dev.fd], [], [], timeout)
             except OSError:
-                # fd mati (knob dicabut) — tutup & biarkan loop reconnect
+                # fd dead (knob unplugged) — close and let the loop reconnect
                 try:
                     dev.close()
                 except OSError:
@@ -719,8 +720,8 @@ def main_loop(ctx, actor, keyboard_path):
                 continue
             if r:
                 try:
-                    # dev.read() generator: fd dibaca lazy saat iterasi —
-                    # try harus mencakup loop, bukan hanya pembuatan generator
+                    # dev.read() is a generator: the fd is read lazily during
+                    # iteration — try must cover the loop, not just generator creation
                     for e in dev.read():
                         if e.type == ecodes.EV_KEY:
                             handle_key(ctx, actor, e.code, e.value)
@@ -758,11 +759,11 @@ def maybe_reload(ctx, actor):
     try:
         new = load_config(ctx.config_path)
     except Exception as e:
-        log.warning("config gagal dimuat ulang: %s", e)
+        log.warning("config reload failed: %s", e)
         return m
     ctx.cfg = new
     actor.rebind(required_keycodes(new))
-    log.info("config dimuat ulang: %s", ctx.config_path)
+    log.info("config reloaded: %s", ctx.config_path)
     on_profile_change(ctx, ctx.app, ctx.args.dry_run)
     return m
 
@@ -772,15 +773,15 @@ def on_profile_change(ctx, app, dry_run):
     is_app = app is not None and any(
         c in ctx.cfg["apps"] for c in (app, app.lower()))
     if dry_run:
-        log.info("profil: %-16s -> %s", app or "(kosong)",
+        log.info("profile: %-16s -> %s", app or "(none)",
                  "app" if is_app else "global")
         return
     if ctx.led is None:
         return
     if is_app:
-        ctx.led.set_mode(LED_MODE_APP)   # pelangi = profil app aktif
+        ctx.led.set_mode(LED_MODE_APP)   # rainbow = active app profile
     else:
-        ctx.led.set_mode(LED_MODE_GLOBAL)  # hijau = global/default
+        ctx.led.set_mode(LED_MODE_GLOBAL)  # green = global/default
 
 
 # ---------- CLI ----------
@@ -805,12 +806,12 @@ def main(argv=None):
                         datefmt="%H:%M:%S")
     if args.list_devices:
         print("evdev knob:")
-        print("  ", find_keyboard() or "(tidak ditemukan)")
+        print("  ", find_keyboard() or "(not found)")
         print("interface hidraw vendor 0xFF00:")
         for path, vendor, product in hidraw_vendor_paths():
             mark = " <-- LED" if (vendor, product) == VID_PID_CABLE else ""
             print(f"   {path}  {vendor:04x}:{product:04x}{mark}")
-        print("uinput:", "/dev/uinput" if os.path.exists("/dev/uinput") else "TIDAK ADA")
+        print("uinput:", "/dev/uinput" if os.path.exists("/dev/uinput") else "MISSING")
         return 0
 
     cfg_path = Path(args.config) if args.config else default_config_path()
@@ -820,12 +821,12 @@ def main(argv=None):
     for e in errs:
         log.warning("config: %s", e)
     if args.check_config:
-        print(f"{cfg_path}: {'BERES' if not errs else '%d CATATAN' % len(errs)}")
+        print(f"{cfg_path}: {'OK' if not errs else '%d WARNINGS' % len(errs)}")
         return 0
 
     keys = required_keycodes(cfg)
     if args.no_grab:
-        log.warning("--no-grab: event knob tetap diteruskan ke Hyprland")
+        log.warning("--no-grab: knob events are still forwarded to Hyprland")
 
     actor = Actor(keys)
     ctx = make_ctx(cfg, args)
@@ -836,7 +837,7 @@ def main(argv=None):
         ctx.config_mtime = None
 
     def shutdown(signum, frame):
-        log.info("menerima sinyal %d — berhenti", signum)
+        log.info("received signal %d — stopping", signum)
         stop.set()
         if ctx.led is not None:
             ctx.led.set_mode(LED_MODE_OFF)

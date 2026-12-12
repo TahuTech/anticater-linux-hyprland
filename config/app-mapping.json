@@ -2,14 +2,14 @@
   "global": {
     "rotate_left": {
       "type": "key",
-      "description": "Kecilkan volume",
+      "description": "Volume down",
       "keys": [
         "volume_down"
       ]
     },
     "rotate_right": {
       "type": "key",
-      "description": "Besarkan volume",
+      "description": "Volume up",
       "keys": [
         "volume_up"
       ]
@@ -23,14 +23,14 @@
     },
     "press_rotate_left": {
       "type": "key",
-      "description": "Lagu sebelumnya",
+      "description": "Previous track",
       "keys": [
         "previous_track"
       ]
     },
     "press_rotate_right": {
       "type": "key",
-      "description": "Lagu berikutnya",
+      "description": "Next track",
       "keys": [
         "next_track"
       ]
@@ -40,7 +40,7 @@
     "brave-browser": {
       "rotate_left": {
         "type": "shortcut",
-        "description": "Tab sebelumnya",
+        "description": "Previous tab",
         "keys": [
           "control",
           "shift",
@@ -49,7 +49,7 @@
       },
       "rotate_right": {
         "type": "shortcut",
-        "description": "Tab berikutnya",
+        "description": "Next tab",
         "keys": [
           "control",
           "tab"
@@ -57,7 +57,7 @@
       },
       "press": {
         "type": "shortcut",
-        "description": "Muat ulang halaman",
+        "description": "Reload page",
         "keys": [
           "control",
           "r"
@@ -65,7 +65,7 @@
       },
       "press_rotate_left": {
         "type": "shortcut",
-        "description": "Kembali (riwayat)",
+        "description": "Back (history)",
         "keys": [
           "control",
           "left"
@@ -73,7 +73,7 @@
       },
       "press_rotate_right": {
         "type": "key",
-        "description": "Maju (riwayat)",
+        "description": "Forward (history)",
         "keys": [
           "a"
         ]
@@ -82,7 +82,7 @@
     "code": {
       "rotate_left": {
         "type": "shortcut",
-        "description": "Editor sebelumnya",
+        "description": "Previous editor",
         "keys": [
           "control",
           "pageup"
@@ -90,7 +90,7 @@
       },
       "rotate_right": {
         "type": "shortcut",
-        "description": "Editor berikutnya",
+        "description": "Next editor",
         "keys": [
           "control",
           "pagedown"
@@ -98,7 +98,7 @@
       },
       "press": {
         "type": "shortcut",
-        "description": "Palet perintah",
+        "description": "Command palette",
         "keys": [
           "control",
           "shift",
@@ -107,14 +107,14 @@
       },
       "press_rotate_left": {
         "type": "shortcut",
-        "description": "Masalah sebelumnya",
+        "description": "Previous problem",
         "keys": [
           "f8"
         ]
       },
       "press_rotate_right": {
         "type": "shortcut",
-        "description": "Masalah berikutnya",
+        "description": "Next problem",
         "keys": [
           "shift",
           "f8"
@@ -124,14 +124,14 @@
     "Spotify": {
       "rotate_left": {
         "type": "key",
-        "description": "Gulir ke atas (PageUp)",
+        "description": "Scroll up (PageUp)",
         "keys": [
           "pageup"
         ]
       },
       "rotate_right": {
         "type": "key",
-        "description": "Gulir ke bawah (PageDown)",
+        "description": "Scroll down (PageDown)",
         "keys": [
           "pagedown"
         ]

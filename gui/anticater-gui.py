@@ -32,71 +32,71 @@ from anticaterd import (KEY_ALIASES, KEY_BY_NAME, check_config,  # noqa: E402
 DAEMON = REPO / "daemon" / "anticaterd.py"
 
 SLOT_LABELS = {
-    "rotate_left": "Rotasi kiri",
-    "rotate_right": "Rotasi kanan",
-    "press": "Tekan",
-    "press_rotate_left": "Tekan + rotasi kiri",
-    "press_rotate_right": "Tekan + rotasi kanan",
+    "rotate_left": "Rotate left",
+    "rotate_right": "Rotate right",
+    "press": "Press",
+    "press_rotate_left": "Press + rotate left",
+    "press_rotate_right": "Press + rotate right",
 }
 SLOT_ORDER = list(SLOT_LABELS)
 
 TEMPLATES = {
     "browser": {
-        "rotate_left": {"type": "shortcut", "description": "Tab sebelumnya",
+        "rotate_left": {"type": "shortcut", "description": "Previous tab",
                         "keys": ["control", "shift", "tab"]},
-        "rotate_right": {"type": "shortcut", "description": "Tab berikutnya",
+        "rotate_right": {"type": "shortcut", "description": "Next tab",
                          "keys": ["control", "tab"]},
-        "press": {"type": "shortcut", "description": "Muat ulang",
+        "press": {"type": "shortcut", "description": "Reload",
                   "keys": ["control", "r"]},
-        "press_rotate_left": {"type": "shortcut", "description": "Riwayat mundur",
+        "press_rotate_left": {"type": "shortcut", "description": "History back",
                               "keys": ["control", "left"]},
-        "press_rotate_right": {"type": "shortcut", "description": "Riwayat maju",
+        "press_rotate_right": {"type": "shortcut", "description": "History forward",
                                "keys": ["control", "right"]},
     },
     "code": {
-        "rotate_left": {"type": "shortcut", "description": "Editor sebelumnya",
+        "rotate_left": {"type": "shortcut", "description": "Previous editor",
                         "keys": ["control", "pageup"]},
-        "rotate_right": {"type": "shortcut", "description": "Editor berikutnya",
+        "rotate_right": {"type": "shortcut", "description": "Next editor",
                          "keys": ["control", "pagedown"]},
-        "press": {"type": "shortcut", "description": "Palet perintah",
+        "press": {"type": "shortcut", "description": "Command palette",
                   "keys": ["control", "shift", "p"]},
-        "press_rotate_left": {"type": "shortcut", "description": "Masalah sebelumnya",
+        "press_rotate_left": {"type": "shortcut", "description": "Previous problem",
                               "keys": ["f8"]},
-        "press_rotate_right": {"type": "shortcut", "description": "Masalah berikutnya",
+        "press_rotate_right": {"type": "shortcut", "description": "Next problem",
                                "keys": ["shift", "f8"]},
     },
     "media": {
-        "rotate_left": {"type": "key", "description": "Kecilkan volume",
+        "rotate_left": {"type": "key", "description": "Volume down",
                         "keys": ["volume_down"]},
-        "rotate_right": {"type": "key", "description": "Besarkan volume",
+        "rotate_right": {"type": "key", "description": "Volume up",
                          "keys": ["volume_up"]},
         "press": {"type": "key", "description": "Play / pause",
                   "keys": ["play_pause"]},
-        "press_rotate_left": {"type": "key", "description": "Lagu sebelumnya",
+        "press_rotate_left": {"type": "key", "description": "Previous track",
                               "keys": ["previous_track"]},
-        "press_rotate_right": {"type": "key", "description": "Lagu berikutnya",
+        "press_rotate_right": {"type": "key", "description": "Next track",
                                "keys": ["next_track"]},
     },
     "desain": {
-        "rotate_left": {"type": "key", "description": "Kuas mengecil",
+        "rotate_left": {"type": "key", "description": "Brush smaller",
                         "keys": ["bracketleft"]},
-        "rotate_right": {"type": "key", "description": "Kuas membesar",
+        "rotate_right": {"type": "key", "description": "Brush larger",
                          "keys": ["bracketright"]},
-        "press": {"type": "key", "description": "Alat kuas", "keys": ["b"]},
-        "press_rotate_left": {"type": "shortcut", "description": "Kekerasan kuas turun",
+        "press": {"type": "key", "description": "Brush tool", "keys": ["b"]},
+        "press_rotate_left": {"type": "shortcut", "description": "Brush hardness down",
                               "keys": ["shift", "bracketleft"]},
-        "press_rotate_right": {"type": "shortcut", "description": "Kekerasan kuas naik",
+        "press_rotate_right": {"type": "shortcut", "description": "Brush hardness up",
                                "keys": ["shift", "bracketright"]},
     },
     "kliping": {
-        "rotate_left": {"type": "key", "description": "Mundur 1 frame",
+        "rotate_left": {"type": "key", "description": "Back 1 frame",
                         "keys": ["left"]},
-        "rotate_right": {"type": "key", "description": "Maju 1 frame",
+        "rotate_right": {"type": "key", "description": "Forward 1 frame",
                          "keys": ["right"]},
         "press": {"type": "key", "description": "Play / pause", "keys": ["space"]},
-        "press_rotate_left": {"type": "shortcut", "description": "Mundur 5 frame",
+        "press_rotate_left": {"type": "shortcut", "description": "Back 5 frames",
                               "keys": ["shift", "left"]},
-        "press_rotate_right": {"type": "shortcut", "description": "Maju 5 frame",
+        "press_rotate_right": {"type": "shortcut", "description": "Forward 5 frames",
                                "keys": ["shift", "right"]},
     },
 }
@@ -142,21 +142,21 @@ def precheck(cfg):
         for slot, act in scope.items():
             acts = [("%s/%s" % (app, slot), act)]
             if act.get("type") == "sequence":
-                acts = [("%s/%s langkah %d" % (app, slot, i), st)
+                acts = [("%s/%s step %d" % (app, slot, i), st)
                         for i, st in enumerate(act.get("steps", []), 1)]
             for where, a in acts:
                 if not isinstance(a, dict):
-                    continue  # dilaporkan check_config
+                    continue  # reported by check_config
                 keys = a.get("keys")
                 if a.get("type") == "command" and isinstance(keys, str):
                     try:
                         shlex.split(keys)
                     except ValueError as e:
-                        why = ("kutip belum ditutup" if "quotation" in str(e)
-                               else "garis miring terbalik (\\) di akhir")
-                        errs.append("%s: command tidak bisa dibaca, %s" % (where, why))
+                        why = ("unterminated quote" if "quotation" in str(e)
+                               else "trailing backslash (\\)")
+                        errs.append("%s: command cannot be parsed, %s" % (where, why))
                 elif a.get("type") == "mouse" and "keys" in a and not keys:
-                    errs.append("%s: tombol mouse belum diisi (left, right, middle)"
+                    errs.append("%s: mouse button is empty (left, right, middle)"
                                 % where)
     return errs
 
@@ -181,7 +181,7 @@ class Gui:
         with self.lock:
             return list(self.ring)
 
-    # ---- info fokus ----
+    # ---- focus info ----
     def focus(self):
         j = hyprctl_json("activewindow")
         if not j:
@@ -231,7 +231,7 @@ class Gui:
         os.replace(tmp, self.cfg_path)
         with self.lock:
             self.cfg = cfg
-        self.note("config disimpan: %s" % self.cfg_path)
+        self.note("config saved: %s" % self.cfg_path)
         return None
 
     # ---- daemon ----
@@ -240,13 +240,13 @@ class Gui:
 
     def start_daemon(self):
         if self.daemon_running():
-            return False, "daemon sudah jalan"
+            return False, "daemon already running"
         self.proc = subprocess.Popen(
             [sys.executable, str(DAEMON), "--config", str(self.cfg_path)],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
         threading.Thread(target=self._pump, daemon=True).start()
-        self.note("daemon dimulai (pid %d)" % self.proc.pid)
-        return True, "daemon dimulai (pid %d)" % self.proc.pid
+        self.note("daemon started (pid %d)" % self.proc.pid)
+        return True, "daemon started (pid %d)" % self.proc.pid
 
     def _pump(self):
         for line in self.proc.stdout:
@@ -254,14 +254,14 @@ class Gui:
 
     def stop_daemon(self):
         if not self.daemon_running():
-            return False, "daemon tidak berjalan"
+            return False, "daemon is not running"
         self.proc.send_signal(signal.SIGTERM)
         try:
             self.proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             self.proc.kill()
-        self.note("daemon dihentikan")
-        return True, "daemon dihentikan"
+        self.note("daemon stopped")
+        return True, "daemon stopped"
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -306,7 +306,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 "focus": g.focus(), "windows": g.windows(),
                 "daemon_running": g.daemon_running(), "log": g.log_lines(),
             })
-        return self._json(404, {"error": "tak dikenal"})
+        return self._json(404, {"error": "unknown"})
 
     # ---- POST ----
     def do_POST(self):
@@ -315,16 +315,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             req = json.loads(self._body() or "{}")
         except ValueError:
-            return self._json(400, {"error": "JSON rusak"})
+            return self._json(400, {"error": "malformed JSON"})
         if path == "/api/save":
             cfg = req.get("config")
             if not isinstance(cfg, dict):
-                return self._json(400, {"error": "config harus objek"})
+                return self._json(400, {"error": "config must be an object"})
             try:
                 errs = g.save(cfg)
-            except Exception as e:  # selalu jawab, jangan putus koneksi diam-diam
+            except Exception as e:  # always answer, never drop the connection silently
                 why = "%s: %s" % (type(e).__name__, e)
-                g.note("gagal menyimpan config: %s" % why)
+                g.note("failed to save config: %s" % why)
                 return self._json(500, {"errors": [why]})
             if errs:
                 return self._json(400, {"errors": errs})
@@ -333,22 +333,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             cls = (req.get("class") or "").strip()
             action = req.get("action")
             if not cls:
-                return self._json(400, {"error": "butuh class"})
+                return self._json(400, {"error": "class is required"})
             with g.lock:
                 if action == "add":
                     g.cfg.setdefault("apps", {})[cls] = empty_slots()
-                    g.note("app ditambahkan: %s" % cls)
+                    g.note("app added: %s" % cls)
                 elif action == "remove":
                     g.cfg.get("apps", {}).pop(cls, None)
-                    g.note("app dihapus: %s" % cls)
+                    g.note("app removed: %s" % cls)
                 else:
-                    return self._json(400, {"error": "aksi tak dikenal"})
+                    return self._json(400, {"error": "unknown action"})
             return self._json(200, {"ok": True})
         if path == "/api/template":
             name = req.get("name")
             app = req.get("app") or "__global__"
             if name not in TEMPLATES:
-                return self._json(400, {"error": "template tak dikenal"})
+                return self._json(400, {"error": "unknown template"})
             with g.lock:
                 if app == "__global__":
                     target = g.cfg["global"]
@@ -367,17 +367,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             elif action == "stop":
                 ok, msg = g.stop_daemon()
             else:
-                return self._json(400, {"error": "aksi tak dikenal"})
+                return self._json(400, {"error": "unknown action"})
             return self._json(200, {"ok": ok, "message": msg})
-        return self._json(404, {"error": "tak dikenal"})
+        return self._json(404, {"error": "unknown"})
 
 
 PAGE = """<!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ANTICATER — kontrol knob</title>
+<title>ANTICATER — knob control</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='9' fill='none' stroke='%23e0b95b' stroke-width='3'/%3E%3C/svg%3E">
 <style>
   :root { color-scheme: dark;
@@ -385,12 +385,12 @@ PAGE = """<!doctype html>
     --bg: #101114; --surface: #17191d; --surface-2: #1f2227; --surface-3: #292d33;
     --border: #31353d; --border-control: #686f7b;
     --text: #eceef1; --text-muted: #a9aeb8;
-    /* satu aksen: hanya "aktif / dapat ditindaklanjuti" */
+    /* single accent: only "active / actionable" */
     --accent: #e0b95b; --accent-hover: #ecca78; --accent-soft: rgba(224,185,91,.12);
     --on-accent: #17130a;
-    /* hanya aksi destruktif */
+    /* destructive actions only */
     --danger: #ff8d85; --danger-border: #a85650; --danger-soft: rgba(255,141,133,.12);
-    /* spasi 4/8 */
+    /* 4/8 spacing */
     --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px;
     --radius: 8px; --control-h: 36px;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", monospace; }
@@ -403,7 +403,7 @@ PAGE = """<!doctype html>
   .icon { width:16px; height:16px; flex:none; fill:none; stroke:currentColor; stroke-width:2;
           stroke-linecap:round; stroke-linejoin:round; }
 
-  /* ---- kontrol ---- */
+  /* ---- controls ---- */
   button { display:inline-flex; align-items:center; justify-content:center; gap:var(--s2);
            height:var(--control-h); padding:0 var(--s3); white-space:nowrap; cursor:pointer;
            background:var(--surface-2); color:var(--text); border:1px solid var(--border-control);
@@ -454,14 +454,14 @@ PAGE = """<!doctype html>
   .actions { display:flex; gap:var(--s2); justify-content:flex-end; }
   .actions #savebtn { min-width:104px; }
 
-  /* ---- strip mode latihan ---- */
+  /* ---- practice mode strip ---- */
   #practicebar { flex:none; display:flex; align-items:center; gap:var(--s2); height:40px;
                  padding:0 var(--s4); background:var(--accent-soft);
                  border-bottom:1px solid var(--border); font-size:13px; white-space:nowrap; }
   #practicebar .icon { color:var(--accent); }
   #practicebar .ptext { overflow:hidden; text-overflow:ellipsis; }
 
-  /* ---- tab profil ---- */
+  /* ---- profile tabs ---- */
   nav { flex:none; display:flex; align-items:center; gap:var(--s2); height:52px;
         padding:0 var(--s4); border-bottom:1px solid var(--border); }
   #tabs { display:flex; gap:var(--s2); min-width:0; overflow-x:auto; padding:var(--s1);
@@ -477,7 +477,7 @@ PAGE = """<!doctype html>
   .tab .app.active, .tab .app.active:hover:not(:disabled) { color:var(--accent); font-weight:600; }
   #addbtn { flex:none; width:var(--control-h); padding:0; }
 
-  /* ---- area utama ---- */
+  /* ---- main area ---- */
   main { flex:1; min-height:0; overflow:auto; display:flex; padding:var(--s4); }
   .workspace { --knob:clamp(400px, calc(100vh - 480px), 460px);
                margin:auto; width:100%; max-width:1440px; display:grid; gap:var(--s4);
@@ -523,7 +523,7 @@ PAGE = """<!doctype html>
   .zone.sel .cap { fill:var(--accent-soft); stroke-width:4; }
   .zone .capdot { fill:currentColor; }
 
-  /* ---- editor aksi ---- */
+  /* ---- action editor ---- */
   #editor { padding:var(--s4); min-width:0; }
   .slot { display:none; flex-direction:column; gap:var(--s4); }
   .slot.sel { display:flex; }
@@ -548,14 +548,14 @@ PAGE = """<!doctype html>
   input[aria-invalid=true] { border:2px solid var(--text); }
   input[readonly] { border-style:dashed; color:var(--text-muted); }
 
-  /* ---- log & bar bawah ---- */
+  /* ---- log & bottom bar ---- */
   body:has(#logbox:not([hidden])) .workspace { --knob:400px; }
   #logbox { flex:none; height:min(200px, 30vh); display:flex; background:var(--surface);
             border-top:1px solid var(--border); }
   #loglines { flex:1; overflow:auto; margin:0; padding:var(--s3) var(--s4);
               font:13px/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere;
               color:var(--text-muted); }
-  #loglines:empty::before { content:"Belum ada log."; }
+  #loglines:empty::before { content:"No log yet."; }
   footer { flex:none; display:flex; align-items:center; gap:var(--s4); min-height:44px;
            padding:var(--s1) var(--s4); background:var(--surface);
            border-top:1px solid var(--border); font-size:13px; }
@@ -570,7 +570,7 @@ PAGE = """<!doctype html>
   footer button .chev { transition:transform .12s; }
   footer button[aria-expanded=true] .chev { transform:rotate(180deg); }
 
-  /* ---- dialog tambah profil ---- */
+  /* ---- add-profile dialog ---- */
   dialog { width:min(440px, calc(100vw - 32px)); padding:0; color:var(--text);
            background:var(--surface); border:1px solid var(--border-control); border-radius:12px; }
   dialog::backdrop { background:rgba(0,0,0,.6); }
@@ -586,7 +586,7 @@ PAGE = """<!doctype html>
   .row select { flex:1; }
   .steps .row select { flex:none; }
 
-  /* ---- tab tipe aksi ---- */
+  /* ---- action-type tabs ---- */
   #editor { container-type:inline-size; }
   .types { display:flex; flex-wrap:wrap; gap:var(--s1); }
   .types button { height:32px; padding:0 var(--s3); font-size:13px; color:var(--text-muted);
@@ -595,7 +595,7 @@ PAGE = """<!doctype html>
                   color:var(--accent); border-color:var(--accent); background:var(--accent-soft);
                   font-weight:600; }
 
-  /* ---- pemilih tombol visual ---- */
+  /* ---- visual key picker ---- */
   .kbfields { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--s4); align-items:start; }
   .picker { display:flex; flex-direction:column; gap:var(--s2); width:100%; max-width:1200px; }
   .kbhead { display:flex; align-items:center; justify-content:space-between; gap:var(--s2);
@@ -626,7 +626,7 @@ PAGE = """<!doctype html>
     .workspace.with-kb { max-width:1200px; grid-template-columns:minmax(0,1fr); }
   }
 
-  /* ---- responsif ---- */
+  /* ---- responsive ---- */
   @media (max-width:1279px) {
     .workspace { --knob:400px; grid-template-columns:minmax(0,1fr) 340px; }
     #knobcol { padding-left:var(--s1); padding-right:var(--s1); }
@@ -663,35 +663,35 @@ PAGE = """<!doctype html>
 <header>
   <div class="brand">
     <svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg>
-    <h1>ANTICATER</h1> <small>kontrol knob</small>
+    <h1>ANTICATER</h1> <small>knob control</small>
   </div>
   <div class="status">
-    <span class="pill" id="dpill"><span class="dot" id="dot"></span><span id="dstate">memuat…</span></span>
-    <span class="pill focus"><svg class="icon" aria-hidden="true"><use href="#i-window"/></svg>Fokus: <b id="focus">…</b></span>
+    <span class="pill" id="dpill"><span class="dot" id="dot"></span><span id="dstate">loading…</span></span>
+    <span class="pill focus"><svg class="icon" aria-hidden="true"><use href="#i-window"/></svg>Focus: <b id="focus">…</b></span>
   </div>
   <div class="actions">
-    <button id="practicebtn" aria-pressed="false" onclick="togglePractice()" title="Klik gestur untuk melihat aksi yang akan dijalankan — tanpa memindah fokus ke editor"><svg class="icon" aria-hidden="true"><use href="#i-practice"/></svg>Mode latihan</button>
-    <button id="daemonbtn" onclick="toggleDaemon()"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg><span id="daemonlabel">Nyalakan daemon</span></button>
-    <button class="primary" id="savebtn" onclick="save()" disabled><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Simpan</button>
+    <button id="practicebtn" aria-pressed="false" onclick="togglePractice()" title="Click a gesture to see the action it would run — without moving focus to the editor"><svg class="icon" aria-hidden="true"><use href="#i-practice"/></svg>Practice mode</button>
+    <button id="daemonbtn" onclick="toggleDaemon()"><svg class="icon" aria-hidden="true"><use href="#i-power"/></svg><span id="daemonlabel">Start daemon</span></button>
+    <button class="primary" id="savebtn" onclick="save()" disabled><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>Save</button>
   </div>
 </header>
 <div id="practicebar" role="status" hidden>
   <svg class="icon" aria-hidden="true"><use href="#i-practice"/></svg>
-  <span class="ptext"><b>Mode latihan</b> · profil <b id="pprofile"></b> ·
-    <span id="phint">klik gestur pada knob untuk melihat aksinya.</span>
-    <span id="presult" hidden>gestur <b id="pgesture"></b> akan menjalankan <b id="paction"></b></span></span>
+  <span class="ptext"><b>Practice mode</b> · profile <b id="pprofile"></b> ·
+    <span id="phint">click a gesture on the knob to see its action.</span>
+    <span id="presult" hidden>gesture <b id="pgesture"></b> will run <b id="paction"></b></span></span>
 </div>
-<nav aria-label="Profil">
+<nav aria-label="Profiles">
   <div id="tabs">
     <div class="tab"><button class="app active" id="app-__global__" onclick="select('__global__', this)"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>global</button></div>
     <div id="applist" style="display:contents"></div>
   </div>
-  <button id="addbtn" onclick="openAdd()" aria-label="Tambah app atau terapkan template" title="Tambah app / template" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <button id="addbtn" onclick="openAdd()" aria-label="Add app or apply template" title="Add app / template" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
 </nav>
 <main>
   <div class="workspace">
     <section id="knobcol" class="panel" aria-label="Knob"></section>
-    <aside id="editor" class="panel" aria-label="Editor aksi"><div id="editor-inner"></div></aside>
+    <aside id="editor" class="panel" aria-label="Action editor"><div id="editor-inner"></div></aside>
   </div>
 </main>
 <section id="logbox" aria-label="Log daemon" hidden><pre id="loglines" tabindex="0"></pre></section>
@@ -703,44 +703,44 @@ PAGE = """<!doctype html>
 
 <dialog id="adddlg" aria-labelledby="addtitle" onclick="if(event.target===this) this.close()">
   <div class="dlg-head">
-    <h2 id="addtitle">Tambah profil</h2>
-    <button class="icon-btn" onclick="$('adddlg').close()" aria-label="Tutup"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <h2 id="addtitle">Add profile</h2>
+    <button class="icon-btn" onclick="$('adddlg').close()" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
   <div class="dlg-sec">
-    <h3>Tambah app</h3>
-    <label for="newapp">WM_CLASS aplikasi</label>
+    <h3>Add app</h3>
+    <label for="newapp">application WM_CLASS</label>
     <div class="row">
-      <input id="newapp" list="wlist" placeholder="mis. kitty" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addApp();}">
+      <input id="newapp" list="wlist" placeholder="e.g. kitty" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();addApp();}">
       <datalist id="wlist"></datalist>
-      <button onclick="addApp()">Tambah</button>
+      <button onclick="addApp()">Add</button>
     </div>
-    <p class="hint">Pilih dari jendela yang sedang terbuka atau ketik manual.</p>
+    <p class="hint">Pick from an open window or type it manually.</p>
   </div>
   <div class="dlg-sec">
     <h3>Template</h3>
-    <label for="tpl">Terapkan ke profil aktif: <b id="tpltarget"></b></label>
+    <label for="tpl">Apply to active profile: <b id="tpltarget"></b></label>
     <div class="row">
       <select id="tpl" onchange="$('tplerr').hidden=true">
         <option value="browser">Browser</option>
-        <option value="code">Menulis kode</option>
+        <option value="code">Code editing</option>
         <option value="media">Media</option>
-        <option value="desain">Desain</option>
-        <option value="kliping">Kliping</option>
+        <option value="desain">Design</option>
+        <option value="kliping">Clipping</option>
       </select>
-      <button onclick="applyTpl()">Terapkan</button>
+      <button onclick="applyTpl()">Apply</button>
     </div>
-    <p class="hint">Menimpa aksi kelima gestur. Tersimpan setelah Anda klik Simpan.</p>
+    <p class="hint">Overwrites the actions of all five gestures. Saved after you click Save.</p>
     <p class="dlg-err" id="tplerr" role="alert" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span id="tplerrtext"></span></p>
   </div>
 </dialog>
 
 <dialog id="deldlg" aria-labelledby="deltitle" aria-describedby="deldesc" onclick="if(event.target===this) this.close()">
-  <div class="dlg-head"><h2 id="deltitle">Hapus profil?</h2></div>
+  <div class="dlg-head"><h2 id="deltitle">Delete profile?</h2></div>
   <div class="dlg-sec">
-    <p id="deldesc">Profil <b id="delname"></b> beserta aksi gesturnya akan dihapus. File config baru berubah setelah Anda klik Simpan.</p>
+    <p id="deldesc">Profile <b id="delname"></b> and its gesture actions will be deleted. The config file changes only after you click Save.</p>
     <div class="dlg-actions">
-      <button id="delcancel" onclick="$('deldlg').close()">Batal</button>
-      <button id="delconfirm" class="danger" onclick="confirmRemove()">Hapus profil</button>
+      <button id="delcancel" onclick="$('deldlg').close()">Cancel</button>
+      <button id="delconfirm" class="danger" onclick="confirmRemove()">Delete profile</button>
     </div>
   </div>
 </dialog>
@@ -748,14 +748,14 @@ PAGE = """<!doctype html>
 "use strict";
 const $ = id => document.getElementById(id);
 const SLOTS = ["rotate_left","rotate_right","press","press_rotate_left","press_rotate_right"];
-const SLOT_NAMES = {rotate_left:"Putar kiri",rotate_right:"Putar kanan",press:"Tekan",
-  press_rotate_left:"Tahan + putar kiri",press_rotate_right:"Tahan + putar kanan"};
+const SLOT_NAMES = {rotate_left:"Rotate left",rotate_right:"Rotate right",press:"Press",
+  press_rotate_left:"Hold + rotate left",press_rotate_right:"Hold + rotate right"};
 const SLOT_ICONS = {rotate_left:"ccw",rotate_right:"cw",press:"press",
   press_rotate_left:"ccw",press_rotate_right:"cw"};
-const TEMPLATES = /*TEMPLATES*/null;   // diisi server dari TEMPLATES (Python)
-const KEYTABLE = /*KEYTABLE*/null;     // nama -> keycode, diturunkan dari daemon
-const TYPE_TABS = [["shortcut","Shortcut"],["key","Tombol / Multimedia"],["mouse","Mouse"],
-  ["scroll","Scroll"],["command","Perintah"],["sequence","Urutan"],["noop","Tanpa aksi"]];
+const TEMPLATES = /*TEMPLATES*/null;   // filled in by the server from TEMPLATES (Python)
+const KEYTABLE = /*KEYTABLE*/null;     // name -> keycode, derived from the daemon
+const TYPE_TABS = [["shortcut","Shortcut"],["key","Key / Multimedia"],["mouse","Mouse"],
+  ["scroll","Scroll"],["command","Command"],["sequence","Sequence"],["noop","No action"]];
 let CFG = null, SEL = "__global__", DIRTY = false;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",
@@ -763,12 +763,12 @@ function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&l
 
 function ico(n){ return '<svg class="icon" aria-hidden="true"><use href="#i-'+n+'"/></svg>'; }
 
-// 'keys' bisa berupa string selagi aksi command sedang diketik (belum disimpan)
+// 'keys' may be a string while a command action is being typed (not saved yet)
 function keyText(k, sep){ return Array.isArray(k) ? k.join(sep) : String(k||""); }
 
 /* ---------- command <-> argv ----------
-   Di disk argv berupa array. Di input ia ditampilkan berkutip sehingga
-   shlex.split (Python, saat menyimpan) menghasilkan array yang sama. */
+   On disk argv is an array. In the input it is shown quoted so that
+   shlex.split (Python, when saving) produces the same array. */
 function quoteArg(a){
   a = String(a);
   if(a && !/[\\s'"\\\\]/.test(a)) return a;
@@ -776,15 +776,15 @@ function quoteArg(a){
   return '"' + a.replace(/[\\\\"]/g, "\\\\$&") + '"';
 }
 function cmdText(k){ return Array.isArray(k) ? k.map(quoteArg).join(" ") : String(k||""); }
-// padanan shlex.split (POSIX): hasilnya {args} atau {error}
+// shlex.split equivalent (POSIX): yields {args} or {error}
 function splitCmd(s){
   const args = []; let cur = null, q = "";
   for(let i=0; i<s.length; i++){
     const c = s[i];
     if(c === "\\\\" && q !== "'"){
       const n = s[++i];
-      if(n === undefined) return {error:"Garis miring terbalik (\\\\) di akhir tidak diikuti karakter."};
-      // di dalam "..." backslash hanya meloloskan " dan backslash
+      if(n === undefined) return {error:"Trailing backslash (\\\\) is not followed by a character."};
+      // inside "..." a backslash only escapes " and backslash
       cur = (cur||"") + (q === '"' && n !== '"' && n !== "\\\\" ? c + n : n);
     } else if(q){
       if(c === q) q = ""; else cur += c;
@@ -792,11 +792,11 @@ function splitCmd(s){
     else if(" \\t\\r\\n".includes(c)){ if(cur !== null){ args.push(cur); cur = null; } }
     else cur = (cur||"") + c;
   }
-  if(q) return {error:"Kutip " + (q === "'" ? "tunggal (')" : 'ganda (")') + " belum ditutup."};
+  if(q) return {error:"Unterminated " + (q === "'" ? "single quote (')" : 'double quote (")') + "."};
   if(cur !== null) args.push(cur);
   return {args};
 }
-// catatan di bawah input command
+// note below the command input
 function cmdNote(inp){
   const el = document.createElement("p"); el.className = "field-note";
   el.setAttribute("role", "status"); el.innerHTML = ico("alert") + "<span></span>";
@@ -804,11 +804,11 @@ function cmdNote(inp){
     let t = ""; inp.readOnly = false;
     if(type === "command"){
       if(Array.isArray(keys) && keys.some(a => /[\\r\\n]/.test(a))){
-        inp.readOnly = true;   // input satu baris akan membuang baris barunya
-        t = "Argumen berisi baris baru. Ubah lewat file config agar tidak rusak.";
+        inp.readOnly = true;   // a single-line input would drop its newline
+        t = "Argument contains a newline. Edit it through the config file to avoid corruption.";
       } else if(!Array.isArray(keys)){
         const e = splitCmd(String(keys||"")).error;
-        if(e) t = e + " Belum bisa disimpan.";
+        if(e) t = e + " Cannot be saved yet.";
       }
     }
     el.hidden = !t; el.lastChild.textContent = t;
@@ -820,7 +820,7 @@ function cmdNote(inp){
 function actSum(a){
   if(!a || a.type === "noop") return "noop";
   if(a.type === "sequence")
-    return "sequence " + ((a.steps||[]).length) + " langkah";
+    return "sequence " + ((a.steps||[]).length) + " steps";
   const k = a.type === "command" ? cmdText(a.keys) : keyText(a.keys, " + ");
   return a.type + (k ? " " + k : "");
 }
@@ -838,7 +838,7 @@ function renderKnob(){
   const C = 200, R = 180;
   const pt = (deg, r) => [(C + r*Math.cos(deg*Math.PI/180)).toFixed(1),
                           (C - r*Math.sin(deg*Math.PI/180)).toFixed(1)];
-  // busur dari sudut a ke b; kepala panah di ujung b, searah putaran
+  // arc from angle a to b; arrow head at b, along the rotation direction
   const arc = (slot, a, b, hold) => {
     const d = Math.sign(b - a);
     const path = "M"+pt(a,R)+" A"+R+","+R+" 0 0,"+(d>0?0:1)+" "+pt(b,R);
@@ -877,9 +877,9 @@ function updateKnob(){
     const l = document.querySelector('.glabel[data-slot="'+slot+'"]');
     if(!l) return;
     l.classList.toggle("off", off);
-    const keys = a.type === "sequence" ? (a.steps||[]).length + " langkah" :
+    const keys = a.type === "sequence" ? (a.steps||[]).length + " steps" :
       a.type === "command" ? cmdText(a.keys) : keyText(a.keys, " + ");
-    const main = off ? "Tanpa aksi" : (a.description || keys || "(belum diisi)");
+    const main = off ? "No action" : (a.description || keys || "(not set)");
     const sub = off ? "noop" : a.description ? summary : a.type;
     l.querySelector(".gaction").textContent = main;
     l.querySelector(".gkeys").textContent = sub;
@@ -890,7 +890,7 @@ function updateKnob(){
 let selSlot = "rotate_left";
 function markSel(slot){
   selSlot = slot;
-  if(rec && rec.slot !== slot) recStop();   // perekam tak boleh aktif di panel tersembunyi
+  if(rec && rec.slot !== slot) recStop();   // the recorder must not stay active on a hidden panel
   document.querySelectorAll(".zone").forEach(z => z.classList.toggle("sel", z.dataset.slot === slot));
   document.querySelectorAll(".glabel").forEach(l => {
     const on = l.dataset.slot === slot;
@@ -908,7 +908,7 @@ function focusSlot(slot){
   const i = el.querySelector("input.keys"); if(i) i.focus({preventScroll:true});
 }
 
-/* ---------- mode latihan ---------- */
+/* ---------- practice mode ---------- */
 let rec = null;
 let PRACTICE = false, PSLOT = null;
 function togglePractice(){
@@ -926,12 +926,12 @@ function renderPractice(){
   if(!PSLOT) return;
   const act = curScope()[PSLOT] || {type:"noop"};
   $("pgesture").textContent = SLOT_NAMES[PSLOT];
-  $("paction").textContent = (!act.type || act.type==="noop") ? "— (tidak ada aksi)" :
+  $("paction").textContent = (!act.type || act.type==="noop") ? "— (no action)" :
     (act.description ? act.description + " (" + actSum(act) + ")" : actSum(act));
 }
 
-/* ---------- pemilih tombol visual ---------- */
-// tombol: [nama daemon, label, lebar dalam unit]; nama null = celah
+/* ---------- visual key picker ---------- */
+// key: [daemon name, label, width in units]; null name = gap
 const gap = w => [null, "", w];
 const keys1 = s => s.split(" ").map(c => [c, c.toUpperCase()]);
 const KB_MAIN = [
@@ -955,39 +955,39 @@ const KB_NAV = [
   [],
   [gap(1), ["up","↑"]],
   [["left","←"], ["down","↓"], ["right","→"]]];
-// numpad: [nama, label, kolom, baris, lebar, tinggi]
+// numpad: [name, label, column, row, width, height]
 const KB_NUM = [["numlock","Num",0,1],["kpslash","/",1,1],["kpasterisk","*",2,1],["kpminus","-",3,1],
   ["kp7","7",0,2],["kp8","8",1,2],["kp9","9",2,2],["kpplus","+",3,2,1,2],
   ["kp4","4",0,3],["kp5","5",1,3],["kp6","6",2,3],
   ["kp1","1",0,4],["kp2","2",1,4],["kp3","3",2,4],["kpenter","Ent",3,4,1,2],
   ["kp0","0",0,5,2],["kpdot",".",2,5]];
 const KB_MEDIA = [["volume_down","Vol −"],["mute","Mute"],["volume_up","Vol +"],
-  ["previous_track","Sebelumnya"],["play_pause","Play / pause"],["next_track","Berikutnya"],
+  ["previous_track","Prev"],["play_pause","Play / pause"],["next_track","Next"],
   ["stop","Stop"]];
-// toggle Mac/Windows: hanya label
+// Mac/Windows toggle: label only
 const OS_LABELS = {
   win:{control:"Ctrl", shift:"Shift", alt:"Alt", super:"Win", return:"Enter", backspace:"Backspace"},
   mac:{control:"⌃ Ctrl", shift:"⇧ Shift", alt:"⌥ Opt", super:"⌘ Cmd", return:"Return", backspace:"Delete"}};
 let KBOS = "win";
 try{ if(localStorage.getItem("anticater.kbos") === "mac") KBOS = "mac"; }catch(e){}
 
-// modifier: pasangan kiri (nama umum) dan kanan, berurutan seperti saat disimpan
+// modifiers: left (generic name) and right pairs, in the order used when saving
 const MOD_NAMES = ["control","rightctrl","shift","rightshift","alt","rightalt","super","rightmeta"];
 const RIGHT_OF = {rightctrl:"control", rightshift:"shift", rightalt:"alt", rightmeta:"super"};
-// sama dengan keycode() daemon: trim + huruf kecil
+// same as the daemon keycode(): trim + lowercase
 function keyInfo(n){
   const k = String(n).trim().toLowerCase();
   return Object.hasOwn(KEYTABLE, k) ? KEYTABLE[k] : null;
 }
 function keyList(k){ return Array.isArray(k) ? k.map(String) : String(k||"").split(/\\s+/).filter(Boolean); }
-// urutan modifier menurut keycode (alias ikut dikenali); -1 = bukan modifier
+// modifier order by keycode (aliases recognized too); -1 = not a modifier
 function modRank(n){
   const c = keyInfo(n);
   return c === null ? -1 : MOD_NAMES.findIndex(m => keyInfo(m) === c);
 }
 const ON_BOARD = new Set([...KB_MAIN.flat(), ...KB_NAV.flat(), ...KB_NUM, ...KB_MEDIA]
   .map(k => k[0] && keyInfo(k[0])).filter(c => c !== null));
-// daftar keys baru setelah tombol 'name' diklik; lit = tombol itu sedang menyala
+// new key list after the 'name' key is clicked; lit = that key is currently on
 function pickKey(type, keys, name, lit){
   if(type === "key") return lit && keys.length === 1 ? [] : [name];
   if(lit) return keys.filter(k => keyInfo(k) !== keyInfo(name));
@@ -997,15 +997,15 @@ function pickKey(type, keys, name, lit){
     if(i < 0) i = keys.length;
     return [...keys.slice(0,i), name, ...keys.slice(i)];
   }
-  return [...keys.filter(k => modRank(k) >= 0), name];   // ganti tombol utama, modifier tetap
+  return [...keys.filter(k => modRank(k) >= 0), name];   // replace the main key, keep modifiers
 }
-// catatan untuk isi input "Kunci"
+// notes for the content of the "Key" input
 function keyProblems(keys){
   const unknown = keys.filter(n => keyInfo(n) === null);
   const off = keys.filter(n => keyInfo(n) !== null && !ON_BOARD.has(keyInfo(n)));
   const out = [];
-  if(unknown.length) out.push("Tidak diterima daemon: " + unknown.join(", ") + ". Belum bisa disimpan.");
-  if(off.length) out.push("Tidak ada di keyboard visual: " + off.join(", ") + " (disimpan apa adanya).");
+  if(unknown.length) out.push("Not accepted by the daemon: " + unknown.join(", ") + ". Cannot be saved yet.");
+  if(off.length) out.push("Not on the visual keyboard: " + off.join(", ") + " (saved as-is).");
   return {text: out.join(" "), invalid: unknown.length > 0};
 }
 
@@ -1018,17 +1018,17 @@ function setKbOs(os){
     b.classList.toggle("on", b.dataset.os === os); b.setAttribute("aria-pressed", b.dataset.os === os); });
 }
 
-// onPick(daftarBaru) dipanggil saat tombol diklik; refresh() menyorot sesuai scope[slot].keys
+// onPick(newList) is called when a key is clicked; refresh() highlights per scope[slot].keys
 function keyPicker(slot, scope, onPick){
   const type = scope[slot].type;
   const el = document.createElement("div"); el.className = "picker";
   el.innerHTML = '<div class="kbhead"><label>' + (type === "shortcut" ?
-      "Klik modifier untuk menyalakan/mematikan, lalu satu tombol utama" : "Klik satu tombol") +
-    '</label><span class="kbos" role="group" aria-label="Label keyboard">' +
+      "Click modifiers to toggle them, then one main key" : "Click one key") +
+    '</label><span class="kbos" role="group" aria-label="Keyboard labels">' +
     '<button type="button" data-os="win">Windows</button>' +
     '<button type="button" data-os="mac">Mac</button></span></div>' +
     '<div class="kbmedia" role="group" aria-label="Multimedia"></div>' +
-    '<div class="kb" role="group" aria-label="Keyboard virtual"><div class="kbblock main"></div>' +
+    '<div class="kb" role="group" aria-label="Virtual keyboard"><div class="kbblock main"></div>' +
     '<div class="kbblock nav"></div><div class="kbblock num"></div></div>';
   el.querySelectorAll(".kbos button").forEach(b => b.onclick = () => setKbOs(b.dataset.os));
   const buttons = [];
@@ -1037,7 +1037,7 @@ function keyPicker(slot, scope, onPick){
     b.dataset.key = name;
     const base = RIGHT_OF[name] || name;
     if(Object.hasOwn(OS_LABELS.win, base)){ b.dataset.modLabel = base; label = OS_LABELS[KBOS][base]; }
-    if(modRank(name) >= 0) b.title = name + (RIGHT_OF[name] ? " (kanan)" : " (kiri)");
+    if(modRank(name) >= 0) b.title = name + (RIGHT_OF[name] ? " (right)" : " (left)");
     b.textContent = label;
     b.onclick = () => {
       recStop();
@@ -1080,9 +1080,9 @@ function keyPicker(slot, scope, onPick){
   return {el, refresh};
 }
 
-/* ---------- perekam tombol ---------- */
-// event.code (posisi fisik) -> nama tombol daemon. Daemon mengirim keycode fisik,
-// jadi tata letak keyboard (Dvorak dll.) tetap diterapkan oleh compositor.
+/* ---------- key recorder ---------- */
+// event.code (physical position) -> daemon key name. The daemon sends physical
+// keycodes, so the keyboard layout (Dvorak etc.) is still applied by the compositor.
 const CODEKEY = {
   Backquote:"backquote", Minus:"minus", Equal:"equal", BracketLeft:"bracketleft",
   BracketRight:"bracketright", Backslash:"backslash", IntlBackslash:"102nd", Semicolon:"semicolon",
@@ -1104,22 +1104,22 @@ for(let i=1; i<=24; i++) CODEKEY["F"+i] = "f"+i;
 const MODCODE = { ControlLeft:"control", ControlRight:"rightctrl", ShiftLeft:"shift",
   ShiftRight:"rightshift", AltLeft:"alt", AltRight:"rightalt", MetaLeft:"super",
   MetaRight:"rightmeta", OSLeft:"super", OSRight:"rightmeta" };
-// tombol lain yang dipetakan ulang menjadi modifier (mis. CapsLock sebagai Ctrl)
+// other keys remapped to modifiers (e.g. CapsLock as Ctrl)
 const MODKEY = { Control:"control", Shift:"shift", Alt:"alt", Meta:"super", Super:"super", OS:"super",
   AltGraph:"rightalt" };
 const MODFLAG = [["ctrlKey","control","rightctrl"], ["shiftKey","shift","rightshift"],
   ["altKey","alt","rightalt"], ["metaKey","super","rightmeta"]];
-const REC_IDLE = () => ico("keyboard") + "Rekam";
+const REC_IDLE = () => ico("keyboard") + "Record";
 function recStop(){
   if(rec){ rec.btn.innerHTML = REC_IDLE(); rec.btn.classList.remove("armed"); rec = null; }
 }
-// modifier yang menyertai tombol utama: sisi fisiknya bila terlihat ditekan,
-// bila tidak (mis. sudah ditahan sebelum merekam) nama umum dari flag event
+// modifiers accompanying the main key: the physical side when seen pressed,
+// otherwise (e.g. held before recording) the generic name from the event flag
 function recMods(e){
   const out = [];
   MODFLAG.forEach(([flag, left, right]) => {
     let names = [...rec.held.values()].filter(n => n === left || n === right);
-    // AltGr tidak menyalakan altKey; yang lain dianggap sudah dilepas bila flag mati
+    // AltGr does not set altKey; the others count as released when the flag is off
     if(!e[flag]) names = names.filter(n => n === "rightalt");
     else if(!names.length) names = [left];
     out.push(...MOD_NAMES.filter(n => names.includes(n)));
@@ -1127,7 +1127,7 @@ function recMods(e){
   return out;
 }
 function recCommit(ks){
-  if(ks.some(n => keyInfo(n) === null)) return;   // hanya yang lolos validator daemon
+  if(ks.some(n => keyInfo(n) === null)) return;   // only keys that pass the daemon validator
   const {slot, inp, upd, scope} = rec;
   scope[slot] = scope[slot] || {};
   scope[slot].keys = ks;
@@ -1142,7 +1142,7 @@ document.addEventListener("keydown", e => {
   if(e.repeat) return;
   if(e.key === "Escape"){ recStop(); return; }
   const mod = MODCODE[e.code] || MODKEY[e.key];
-  const arrowsOnly = rec.type === "scroll";       // validator scroll hanya menerima arah
+  const arrowsOnly = rec.type === "scroll";       // the scroll validator only accepts directions
   if(mod){
     rec.held.set(e.code || e.key, mod);
     rec.lone = rec.held.size === 1 ? mod : null;
@@ -1160,15 +1160,15 @@ document.addEventListener("keyup", e => {
   const mod = MODCODE[e.code] || MODKEY[e.key];
   if(mod){
     rec.held.delete(e.code || e.key);
-    // modifier dilepas tanpa tombol lain: rekam modifier itu sendiri
+    // modifier released with no other key: record that modifier itself
     if(rec.lone === mod && rec.type !== "scroll") recCommit([mod]);
     return;
   }
-  // PrintScreen sering hanya mengirim keyup
+  // PrintScreen often only sends keyup
   if(e.code === "PrintScreen" && rec.type !== "scroll") recCommit([...recMods(e), "sysrq"]);
 });
 
-/* ---------- profil ---------- */
+/* ---------- profiles ---------- */
 function select(app, btn){
   SEL = app;
   document.querySelectorAll(".app").forEach(b => {
@@ -1188,7 +1188,7 @@ function renderApps(){
     b.id = "app-"+c; b.textContent = c; b.onclick = () => select(c, b);
     b.setAttribute("aria-current", active);
     const x = document.createElement("button"); x.type = "button"; x.className = "icon-btn dx x";
-    x.innerHTML = ico("x"); x.title = "Hapus profil " + c; x.setAttribute("aria-label", x.title);
+    x.innerHTML = ico("x"); x.title = "Delete profile " + c; x.setAttribute("aria-label", x.title);
     x.setAttribute("aria-haspopup", "dialog");
     x.onclick = e => { e.stopPropagation(); askRemove(c); };
     tab.append(b, x); list.appendChild(tab);
@@ -1203,7 +1203,7 @@ function setType(slot, type){
   const scope = curScope(), a = scope[slot] = scope[slot] || {};
   if(a.type === type) return;
   const isKeys = t => t === "key" || t === "shortcut";
-  if(!(isKeys(a.type) && isKeys(type))) a.keys = [];   // Shortcut <-> Tombol: isi dipertahankan
+  if(!(isKeys(a.type) && isKeys(type))) a.keys = [];   // Shortcut <-> Key: contents kept
   a.type = type;
   renderEditor(); markDirty();
   document.querySelector('#slot-'+slot+' .types [data-type="'+type+'"]').focus();
@@ -1222,10 +1222,10 @@ function renderEditor(){
   const scope = curScope();
   $("knobcol").innerHTML = '<div class="head"><h2></h2><p></p></div>' + renderKnob();
   $("knobcol").querySelector("h2").textContent =
-    SEL==="__global__" ? "Profil global" : "Profil: "+SEL;
+    SEL==="__global__" ? "Global profile" : "Profile: "+SEL;
   $("knobcol").querySelector("p").textContent = SEL==="__global__" ?
-    "Berlaku untuk semua app lain. Klik gestur untuk mengatur aksinya." :
-    "Berlaku saat app ini fokus. Klik gestur untuk mengatur aksinya.";
+    "Applies to all other apps. Click a gesture to set its action." :
+    "Applies while this app is focused. Click a gesture to set its action.";
   for (const slot of SLOTS){
     const act = scope[slot] || {type:"noop", keys:[], description:""};
     const card = document.createElement("div"); card.className = "slot"; card.id = "slot-"+slot;
@@ -1233,7 +1233,7 @@ function renderEditor(){
     h3.append(SLOT_NAMES[slot]); card.appendChild(h3);
 
     const types = document.createElement("div"); types.className = "types";
-    types.setAttribute("role", "group"); types.setAttribute("aria-label", "Tipe aksi");
+    types.setAttribute("role", "group"); types.setAttribute("aria-label", "Action type");
     TYPE_TABS.forEach(([t, text]) => {
       const b = document.createElement("button"); b.type = "button"; b.textContent = text;
       b.dataset.type = t; b.setAttribute("aria-pressed", t === act.type);
@@ -1248,16 +1248,16 @@ function renderEditor(){
       const STYPES = ["key","shortcut","mouse","scroll","command"];
       const stepsBox = document.createElement("div"); stepsBox.className = "steps";
       const renderSteps = () => {
-        stepsBox.innerHTML = '<label>Langkah (berurutan)</label>';
+        stepsBox.innerHTML = '<label>Steps (in order)</label>';
         scope[slot].steps = scope[slot].steps || [{type:"key", keys:[]}];
         scope[slot].steps.forEach((st, i) => {
           const sr = document.createElement("div"); sr.className = "row step";
           const ts = document.createElement("select");
-          ts.setAttribute("aria-label", "Jenis langkah "+(i+1));
+          ts.setAttribute("aria-label", "Step type "+(i+1));
           STYPES.forEach(t => { const o = document.createElement("option"); o.value=t;
             o.textContent=t; if(t===st.type) o.selected=true; ts.appendChild(o); });
           const ip = document.createElement("input"); ip.type="text"; ip.className="keys";
-          ip.setAttribute("aria-label", "Isi langkah "+(i+1));
+          ip.setAttribute("aria-label", "Step content "+(i+1));
           const note = cmdNote(ip);
           const refresh = () => {
             ip.placeholder = ts.value==="command" ? "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+" :
@@ -1271,9 +1271,9 @@ function renderEditor(){
           ip.oninput = () => { st.keys = ts.value==="command" ? ip.value :
             ip.value.split(/\\s+/).filter(Boolean);
             note.check(ts.value, st.keys); updateChips(); markDirty(); };
-          // jangan tulis ulang ip.value di sini: spasi yang baru diketik akan hilang
+          // do not rewrite ip.value here: freshly typed spaces would vanish
           const dx = document.createElement("button"); dx.type="button"; dx.className="icon-btn dx";
-          dx.innerHTML = ico("x"); dx.title = "Hapus langkah "+(i+1);
+          dx.innerHTML = ico("x"); dx.title = "Delete step "+(i+1);
           dx.setAttribute("aria-label", dx.title);
           dx.onclick = () => { scope[slot].steps.splice(i,1);
             if(!scope[slot].steps.length) scope[slot].steps.push({type:"key", keys:[]});
@@ -1281,7 +1281,7 @@ function renderEditor(){
           sr.append(ts, ip, dx); refresh(); stepsBox.append(sr, note.el);
         });
         const add = document.createElement("button"); add.type="button"; add.className="record add";
-        add.innerHTML = ico("plus") + "Langkah";
+        add.innerHTML = ico("plus") + "Step";
         add.onclick = () => { scope[slot].steps.push({type:"key", keys:[]});
           renderSteps(); markDirty(); };
         stepsBox.appendChild(add);
@@ -1300,8 +1300,8 @@ function renderEditor(){
         const v = inp.value.split(/\\s+/).filter(Boolean);
         scope[slot].keys = act.type==="command" ? inp.value : v;
         note.check(act.type, scope[slot].keys); sync(); markDirty(); };
-      const f2 = field(act.type==="command" ? "Perintah (argv)" : act.type==="mouse" ? "Tombol" :
-        act.type==="scroll" ? "Arah" : "Kunci", inp, "keys-"+slot);
+      const f2 = field(act.type==="command" ? "Command (argv)" : act.type==="mouse" ? "Button" :
+        act.type==="scroll" ? "Direction" : "Key", inp, "keys-"+slot);
       r2.append(inp);
       if(act.type !== "command" && act.type !== "mouse"){
         const rb = document.createElement("button"); rb.type="button"; rb.className="record";
@@ -1310,7 +1310,7 @@ function renderEditor(){
           if(rec && rec.btn !== rb) recStop();
           rec = {btn: rb, slot: slot, inp: inp, scope: scope, upd: sync,
                  type: act.type, held: new Map(), lone: null};
-          rb.classList.add("armed"); rb.innerHTML = ico("keyboard") + "Rekam… Esc batal";
+          rb.classList.add("armed"); rb.innerHTML = ico("keyboard") + "Recording… Esc cancels";
           inp.focus();
         };
         r2.append(rb);
@@ -1358,10 +1358,10 @@ function renderEditor(){
     sync();
 
     const d = document.createElement("input"); d.type="text"; d.className="keys";
-    d.placeholder = "keterangan opsional"; d.value = act.description || "";
+    d.placeholder = "optional description"; d.value = act.description || "";
     d.oninput = () => { scope[slot] = scope[slot] || {}; scope[slot].description = d.value; markDirty(); };
-    const f3 = field("Catatan", d, "desc-"+slot); f3.append(d); card.appendChild(f3);
-    if(picker){   // Kunci + chip dan Catatan sebaris, keyboard di bawahnya
+    const f3 = field("Note", d, "desc-"+slot); f3.append(d); card.appendChild(f3);
+    if(picker){   // Key + chips and Note on one row, keyboard below
       keysField.append(chips);
       const row = document.createElement("div"); row.className = "kbfields";
       row.append(keysField, f3); card.append(row, picker.el);
@@ -1374,7 +1374,7 @@ function renderEditor(){
 }
 
 function openAdd(){
-  recStop();                       // perekam tak boleh menangkap ketikan di dialog
+  recStop();                       // the recorder must not capture typing in the dialog
   $("tplerr").hidden = true;
   $("tpltarget").textContent = profileName();
   $("adddlg").showModal();
@@ -1393,31 +1393,31 @@ function askRemove(c){
   DELAPP = c;
   $("delname").textContent = c;
   $("deldlg").showModal();
-  $("delcancel").focus();          // Enter tak sengaja = batal
+  $("delcancel").focus();          // accidental Enter = cancel
 }
 function confirmRemove(){
   const c = DELAPP; if(c === null) return;
   DELAPP = null; $("deldlg").close();
   removeApp(c);
   document.querySelector(".app.active").focus();
-  msg("Profil "+c+" dihapus. Klik Simpan untuk menyimpan.", false);
+  msg("Profile "+c+" deleted. Click Save to persist.", false);
 }
 
-// Template diterapkan di sisi klien saja; tertulis ke server & disk lewat Simpan.
+// Template is applied client-side only; written to the server & disk via Save.
 function applyTpl(){
   const sel = $("tpl"), name = sel.value;
   const fail = why => {
-    const t = "Gagal menerapkan template: " + why;
+    const t = "Failed to apply template: " + why;
     $("tplerrtext").textContent = t; $("tplerr").hidden = false; msg(t, true);
   };
-  if(!TEMPLATES || !Object.hasOwn(TEMPLATES, name)) return fail("template tidak dikenal.");
-  if(SEL!=="__global__" && !Object.hasOwn(CFG.apps, SEL)) return fail("profil aktif tidak ditemukan.");
+  if(!TEMPLATES || !Object.hasOwn(TEMPLATES, name)) return fail("unknown template.");
+  if(SEL!=="__global__" && !Object.hasOwn(CFG.apps, SEL)) return fail("active profile not found.");
   const label = sel.selectedOptions[0].textContent;
   const copy = JSON.parse(JSON.stringify(TEMPLATES[name]));
-  // sama dengan /api/template: global ditimpa per slot, profil app diganti seluruhnya
+  // same as /api/template: global overwritten per slot, app profile replaced entirely
   if(SEL==="__global__") Object.assign(CFG.global, copy); else CFG.apps[SEL] = copy;
   $("adddlg").close(); renderEditor(); markDirty();
-  msg("Template "+label+" diterapkan ke "+profileName()+". Klik Simpan untuk menyimpan.", false);
+  msg("Template "+label+" applied to "+profileName()+". Click Save to persist.", false);
 }
 
 /* ---------- server ---------- */
@@ -1425,7 +1425,7 @@ let SAVING = false, SAVE_TIMEOUT_MS = 10000;
 async function save(){
   if(SAVING) return;
   SAVING = true; $("savebtn").disabled = true;
-  msg("Menyimpan…", false); $("msgbox").classList.remove("show");
+  msg("Saving…", false); $("msgbox").classList.remove("show");
   const sent = JSON.stringify({config:CFG});
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), SAVE_TIMEOUT_MS);
   let why = "";
@@ -1436,16 +1436,16 @@ async function save(){
     if(ctl.signal.aborted) throw new Error("timeout");
     if(!(r.ok && j && j.ok === true))
       why = (j && Array.isArray(j.errors) && j.errors.join(" · ")) || (j && j.error) ||
-        "respons server tidak valid (HTTP " + r.status + ").";
+        "invalid server response (HTTP " + r.status + ").";
   }catch(e){
     why = ctl.signal.aborted ?
-      "server tidak menjawab dalam " + SAVE_TIMEOUT_MS/1000 + " detik. Perubahan mungkin belum tersimpan." :
-      "server GUI tidak terjangkau. Pastikan anticater-gui masih berjalan, lalu coba lagi.";
+      "server did not answer within " + SAVE_TIMEOUT_MS/1000 + " seconds. Changes may not be saved." :
+      "GUI server unreachable. Make sure anticater-gui is still running, then try again.";
   }
   clearTimeout(timer); SAVING = false;
-  if(why) msg("Gagal menyimpan: " + why, true);
-  else if(JSON.stringify({config:CFG}) === sent){ DIRTY = false; msg("Tersimpan", false); }
-  else msg("Tersimpan, kecuali perubahan yang dibuat saat menyimpan. Klik Simpan lagi.", false);
+  if(why) msg("Save failed: " + why, true);
+  else if(JSON.stringify({config:CFG}) === sent){ DIRTY = false; msg("Saved", false); }
+  else msg("Saved, except changes made while saving. Click Save again.", false);
   $("savebtn").disabled = !DIRTY;
 }
 
@@ -1462,13 +1462,13 @@ async function toggleDaemon(){
     const j = await r.json().catch(() => null);
     if(ctl.signal.aborted) throw new Error("timeout");
     if(r.ok && j && j.ok === true) done = j.message;
-    else why = (j && (j.message || j.error)) || "respons server tidak valid (HTTP " + r.status + ").";
+    else why = (j && (j.message || j.error)) || "invalid server response (HTTP " + r.status + ").";
   }catch(e){
-    why = ctl.signal.aborted ? "server tidak menjawab dalam " + DAEMON_TIMEOUT_MS/1000 + " detik." :
-      "server GUI tidak terjangkau. Pastikan anticater-gui masih berjalan, lalu coba lagi.";
+    why = ctl.signal.aborted ? "server did not answer within " + DAEMON_TIMEOUT_MS/1000 + " seconds." :
+      "GUI server unreachable. Make sure anticater-gui is still running, then try again.";
   }
   clearTimeout(timer); DAEMON_BUSY = false; $("daemonbtn").disabled = false;
-  if(why) msg("Gagal " + (start ? "menyalakan" : "mematikan") + " daemon: " + why, true);
+  if(why) msg("Failed to " + (start ? "start" : "stop") + " daemon: " + why, true);
   else msg(done, false);
   poll(true);
 }
@@ -1498,13 +1498,13 @@ function load(state){
 
 function poll(force){
   fetch("/api/live").then(r=>r.json()).then(s=>{
-    const f = $("focus"); f.textContent = s.focus || "(tidak ada)"; f.title = f.textContent;
+    const f = $("focus"); f.textContent = s.focus || "(none)"; f.title = f.textContent;
     window.DAEMON_RUNNING = s.daemon_running;
     $("dpill").classList.toggle("on", s.daemon_running);
-    $("dstate").textContent = s.daemon_running ? "daemon jalan" : "daemon mati";
-    $("daemonlabel").textContent = s.daemon_running ? "Matikan daemon" : "Nyalakan daemon";
+    $("dstate").textContent = s.daemon_running ? "daemon running" : "daemon stopped";
+    $("daemonlabel").textContent = s.daemon_running ? "Stop daemon" : "Start daemon";
     $("daemonbtn").classList.toggle("danger", s.daemon_running);
-    // tulis hanya bila berubah, agar posisi gulir & seleksi teks tidak terganggu
+    // write only when changed so scroll position & text selection are not disturbed
     const lg = $("loglines"), text = (s.log||[]).join("\\n");
     if(lg.textContent !== text){
       const stick = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 24;
@@ -1512,7 +1512,7 @@ function poll(force){
       if(stick) lg.scrollTop = lg.scrollHeight;
     }
     const wl = $("wlist"), wins = (s.windows||[]).join("\\n");
-    if(wl.dataset.wins !== wins){   // jangan bangun ulang saat daftar saran terbuka
+    if(wl.dataset.wins !== wins){   // do not rebuild while the suggestion list is open
       wl.dataset.wins = wins; wl.innerHTML = "";
       (s.windows||[]).forEach(c => { const o=document.createElement("option"); o.value=c; wl.appendChild(o); });
     }
@@ -1521,7 +1521,7 @@ function poll(force){
 }
 
 fetch("/api/state").then(r=>r.json()).then(s=>{ load(s); poll(); }).catch(e=>{
-  document.body.innerHTML = '<div style="padding:24px"><h2>Server tak merespons</h2><p>'+esc(e)+"</p></div>";
+  document.body.innerHTML = '<div style="padding:24px"><h2>Server not responding</h2><p>'+esc(e)+"</p></div>";
 });
 </script>
 </body>
