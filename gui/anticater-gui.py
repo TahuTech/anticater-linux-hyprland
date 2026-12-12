@@ -820,7 +820,7 @@ function cmdNote(inp){
 function actSum(a){
   if(!a || a.type === "noop") return "noop";
   if(a.type === "sequence")
-    return "sequence " + ((a.steps||[]).length) + " steps";
+    return "sequence " + ((a.steps||[]).length) + (((a.steps||[]).length) === 1 ? " step" : " steps");
   const k = a.type === "command" ? cmdText(a.keys) : keyText(a.keys, " + ");
   return a.type + (k ? " " + k : "");
 }
@@ -877,7 +877,7 @@ function updateKnob(){
     const l = document.querySelector('.glabel[data-slot="'+slot+'"]');
     if(!l) return;
     l.classList.toggle("off", off);
-    const keys = a.type === "sequence" ? (a.steps||[]).length + " steps" :
+    const keys = a.type === "sequence" ? (a.steps||[]).length + ((a.steps||[]).length === 1 ? " step" : " steps") :
       a.type === "command" ? cmdText(a.keys) : keyText(a.keys, " + ");
     const main = off ? "No action" : (a.description || keys || "(not set)");
     const sub = off ? "noop" : a.description ? summary : a.type;
@@ -1339,8 +1339,10 @@ function renderEditor(){
         (scope[slot].steps || []).forEach(st => {
           const c = document.createElement("span"); c.className = "chip";
           const ks = st.type==="command" ? cmdText(st.keys) : keyText(st.keys, " ");
-          c.textContent = (st.type==="key" || st.type==="shortcut") ? ks :
+          const text = (st.type==="key" || st.type==="shortcut") ? ks :
             st.type + (ks ? " "+ks : "");
+          if(!text) return;
+          c.textContent = text;
           chips.appendChild(c);
         });
         return;
