@@ -1,11 +1,13 @@
-# Template discussion "Bugs - Input" — isi sendiri, pakai kata-katamu
+# "Bugs - Input" discussion template — fill it in yourself, in your own words
 
-> Draft material dari pengujian nyata (TahuTech, CachyOS). Repo hyprwm/Hyprland
-> **melarang laporan yang ditulis AI** (checkbox: "I wrote this request with my
-> own hands…") — tulis ulang dengan kata-kata sendiri sebelum post via
+English | [Bahasa Indonesia](hyprland-repro-0.57-synthetic-input.id.md)
+
+> Draft material from real testing (TahuTech, CachyOS). The hyprwm/Hyprland
+> repo **forbids AI-written reports** (checkbox: "I wrote this request with my
+> own hands…") — rewrite it in your own words before posting via
 > https://github.com/hyprwm/Hyprland/discussions/new?category=Bugs%20-%20Input
 >
-> Diskusi yang pertama (AI, tanpa format) ditutup otomatis: #17114 (strike 1/3).
+> The first discussion (AI, unformatted) was auto-closed: #17114 (strike 1/3).
 
 ---
 

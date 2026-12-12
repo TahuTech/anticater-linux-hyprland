@@ -1,5 +1,7 @@
 # Anticater: Panduan Uji untuk DeepSeek
 
+[English](Anticater%20Test%20Guide%20for%20DeepSeek.md) | Bahasa Indonesia
+
 Nov 27, 2026 · @Tahutech
 
 ## Konteks dan aturan keselamatan

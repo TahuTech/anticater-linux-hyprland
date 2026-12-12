@@ -1,9 +1,11 @@
-# Draf laporan (suara manusia) — untuk DIKETIK manual di browser
+# Report draft (human voice) — to be TYPED manually in the browser
 
-> Bukan untuk di-copas: saat mengetik, ubah kalimat "What's the bug?" dan
-> "Is this a regression?" dengan alur bahasamu sendiri. Blok versi dan langkah
-> repro adalah data, boleh sama persis. Centang checkbox "own hands" hanya
-> kalau memang kamu yang mengetik dan merangkai kalimatnya.
+English | [Bahasa Indonesia](hyprland-repro-0.57-human-draft.id.md)
+
+> Not for copy-pasting: while typing, rephrase "What's the bug?" and
+> "Is this a regression?" in your own words. The version block and repro steps
+> are data and may be identical. Only tick the "own hands" checkbox if you
+> really typed and phrased it yourself.
 
 ---
 
@@ -70,4 +72,4 @@ Listener log excerpt available on request.
 
 **I acknowledge that:**
 
-(tiga checkbox dicentang manual di form — centang hanya jika benar)
+(three checkboxes ticked manually in the form — tick only if true)
