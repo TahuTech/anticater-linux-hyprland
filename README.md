@@ -1,85 +1,89 @@
 # anticater-linux-hyprland
 
-Kontrol knob **ANTICATER VK-01** di Linux (target: CachyOS + Hyprland):
-probe HID, dokumentasi protokol, dan daemon remapping aksi per-aplikasi.
+English | [Bahasa Indonesia](README.id.md)
 
-Port Linux dari [dreamug/anticater-knob-control](https://github.com/dreamug/anticater-knob-control)
-(macOS/Swift). Perangkat sudah di-reverse-engineer komunitas
+Control the **ANTICATER VK-01** knob on Linux (target: CachyOS + Hyprland):
+HID probes, protocol documentation, and a per-app action remapping daemon.
+
+Linux port of [dreamug/anticater-knob-control](https://github.com/dreamug/anticater-knob-control)
+(macOS/Swift). The device has already been reverse-engineered by the community
 ([x0rloser](https://github.com/x0rloser/anticater_vk01),
 [zackwag](https://github.com/zackwag/anticater-web),
-[knobctl](https://github.com/ciiiii/knobctl)) — kita pakai temuan itu,
-bukan bongkar ulang.
+[knobctl](https://github.com/ciiiii/knobctl)) — we build on those findings
+instead of reverse-engineering it again.
 
 ## Status
 
-| Bagian | Status |
+| Component | Status |
 |---|---|
-| Probe input (evdev) | ✅ terverifikasi di hardware (kabel `514c:8850`) |
-| Probe konfig/LED (hidraw) | ✅ terverifikasi — varian CH57x/knobctl |
-| Protokol (binding + LED) | ✅ terdokumentasi — `docs/device-protocol.md` |
-| Daemon per-app (evdev → hyprctl → uinput/shell) | ✅ terverifikasi live (grab, profil, aksi, press+rotate) |
-| GUI (editor config + kontrol daemon, web lokal) | ✅ siap — `gui/anticater-gui.py` |
-| Saluran baterai USB | ❌ dongle input-only; kabel: sniff 30s = nol paket. BLE: belum ditest (`upower -d`) |
-| Packaging (PKGBUILD) | ✅ siap — `packaging/PKGBUILD` (AUR: `anticater-linux-hyprland-git`; submit manual) |
+| Input probe (evdev) | ✅ verified on hardware (cable `514c:8850`) |
+| Config/LED probe (hidraw) | ✅ verified — CH57x/knobctl variant |
+| Protocol (binding + LED) | ✅ documented — `docs/device-protocol.md` |
+| Per-app daemon (evdev → hyprctl → uinput/shell) | ✅ verified live (grab, profiles, actions, press+rotate) |
+| GUI (config editor + daemon control, local web) | ✅ ready — `gui/anticater-gui.py` |
+| USB battery channel | ❌ input-only dongle; cable: 30 s sniff = zero packets. BLE: untested (`upower -d`) |
+| Packaging (PKGBUILD) | ✅ ready — `packaging/PKGBUILD` (AUR: `anticater-linux-hyprland-git`; manual submit) |
 
-## Daemon per-app — `daemon/anticaterd.py`
+## Per-app daemon — `daemon/anticaterd.py`
 
 ```
-knob (evdev, grab eksklusif) → gestur → profil WM_CLASS → aksi
+knob (evdev, exclusive grab) → gesture → WM_CLASS profile → action
 hyprctl -j activewindow      → class → app-mapping.json → key/shortcut/mouse/scroll/command
-LED ring (saat kabel): hijau = profil global, pelangi = profil app; mati saat daemon berhenti
+LED ring (when cabled): green = global profile, rainbow = app profile; off when daemon stops
 ```
 
-- **Input**: auto-detect evdev `514c` + Keyboard (`--device` untuk paksa path);
-  `EVIOCGRAB` eksklusif — event knob tidak lagi sampai ke Hyprland/sistem.
-- **Aksi**: sintesis input via **uinput** (python-evdev, tanpa ydotool):
-  `key` = satu tombol/media, `shortcut` = kombinasi, `mouse` = klik,
-  `scroll` = roda, `command` = argv shell. `noop` = abaikan.
-  Klik/scroll otomatis mengarahkan pointer ke tengah window aktif lalu
-  mengembalikannya — gestur selalu mengenai app fokus, bukan app di bawah
-  kursor (lewat `hyprctl cursorpos` + `hl.dsp.cursor.move`).
+- **Input**: auto-detects the evdev `514c` + Keyboard device (`--device` to
+  force a path); exclusive `EVIOCGRAB` — knob events no longer reach
+  Hyprland/system.
+- **Actions**: input synthesis via **uinput** (python-evdev, no ydotool):
+  `key` = single key/media key, `shortcut` = combination, `mouse` = click,
+  `scroll` = wheel, `command` = shell argv. `noop` = ignore.
+  Clicks/scrolls automatically move the pointer to the center of the active
+  window and then restore it — gestures always hit the focused app, not the
+  app under the cursor (via `hyprctl cursorpos` + `hl.dsp.cursor.move`).
 
-  > **Catatan Hyprland ≥ 0.55** (diverifikasi di 0.57.2, CachyOS): button &
-  > axis dari perangkat sintetis (uinput) **tidak dikirim ke aplikasi**
-  > (regresi compositor, lihat hyprwm/Hyprland #15423 — motion & key tetap
-  > jalan). Untuk scroll di profil app, pakai `key` PageUp/PageDown, bukan
-  > `scroll`; `mouse`/`scroll` tetap didukung untuk environment lain
-  > (X11, Hyprland lama).
-- **Profil**: `apps[WM_CLASS]` → `apps[wmclass.lower()]` → `global`.
-  `kitty`, `brave-browser`, `code` (VS Code), dll — kunci bebas isi sendiri.
-- **Press+rotate**: aksi `press` ditunda 180 ms; jika rotasi datang saat knob
-  ditahan, hanya aksi `press_rotate_*` yang jalan (tanpa `press` ganda).
-- **LED**: write-only + efek saja (lihat docs); hanya bisa saat kabel.
-- **Shutdown**: SIGINT/SIGTERM → ungrab + LED mati.
+  > **Hyprland ≥ 0.55 note** (verified on 0.57.2, CachyOS): button & axis
+  > events from synthetic devices (uinput) are **not delivered to
+  > applications** (compositor regression, see hyprwm/Hyprland #15423 —
+  > motion & keys still work). For scrolling in app profiles, use `key`
+  > PageUp/PageDown instead of `scroll`; `mouse`/`scroll` remain supported
+  > for other environments (X11, older Hyprland).
+- **Profiles**: `apps[WM_CLASS]` → `apps[wmclass.lower()]` → `global`.
+  `kitty`, `brave-browser`, `code` (VS Code), etc — keys are arbitrary.
+- **Press+rotate**: the `press` action is delayed 180 ms; if rotation arrives
+  while the knob is held, only `press_rotate_*` actions run (no duplicate
+  `press`).
+- **LED**: write-only + effects only (see docs); only works when cabled.
+- **Shutdown**: SIGINT/SIGTERM → ungrab + LED off.
 
-### Jalankan
+### Run
 
 ```bash
-# prasyarat: aturan udev di bawah + user di grup `input` + python-evdev
+# prerequisites: the udev rule below + user in the `input` group + python-evdev
 sudo pacman -S python-evdev
 
-python3 daemon/anticaterd.py --check-config   # validasi config
-python3 daemon/anticaterd.py --list-devices   # node knob + saluran LED
-python3 daemon/anticaterd.py --dry-run        # uji tanpa eksekusi/grab
-python3 daemon/anticaterd.py                  # jalankan (grab + eksekusi)
+python3 daemon/anticaterd.py --check-config   # validate config
+python3 daemon/anticaterd.py --list-devices   # knob node + LED channel
+python3 daemon/anticaterd.py --dry-run        # test without grabbing/executing
+python3 daemon/anticaterd.py                  # run (grab + execute)
 ```
 
-Auto-start di Hyprland (`hyprland.conf`):
+Autostart in Hyprland (`hyprland.conf`):
 
 ```text
-exec-once = python3 /path/ke/anticater-linux-hyprland/daemon/anticaterd.py
+exec-once = python3 /path/to/anticater-linux-hyprland/daemon/anticaterd.py
 ```
 
-Config dicari berurutan: `$ANTICATER_CONFIG` → `~/.config/anticater/app-mapping.json`
-→ `/etc/anticater/app-mapping.json` (default saat terpasang via paket) → `config/app-mapping.json`
-(repo). `--config` untuk path khusus.
+Config is looked up in order: `$ANTICATER_CONFIG` → `~/.config/anticater/app-mapping.json`
+→ `/etc/anticater/app-mapping.json` (default when installed via package) → `config/app-mapping.json`
+(repo). Use `--config` for a custom path.
 
-### Format config — `config/app-mapping.json`
+### Config format — `config/app-mapping.json`
 
-Kompatibel dengan proyek macOS [dreamug/anticater-knob-control]
+Compatible with the macOS project [dreamug/anticater-knob-control]
 (https://github.com/dreamug/anticater-knob-control) `config/app-mapping.json`;
-perbedaan: **kunci app = WM_CLASS** (bukan bundle-id), dan aksi `command`
-memakai array argv (bukan string shell).
+differences: **app keys are WM_CLASS** (not bundle-id), and `command` actions
+use argv arrays (not shell strings).
 
 ```jsonc
 {
@@ -106,75 +110,75 @@ memakai array argv (bukan string shell).
 }
 ```
 
-- Slot: `rotate_left`, `rotate_right`, `press`, `press_rotate_left`, `press_rotate_right`.
-- Tipe: `key`/`shortcut` (nama kunci: `control`, `shift`, `alt`, `command`,
-  huruf/angka, `f1..f12`, `tab`, `return`, media `volume_up`/`volume_down`/
-  `play_pause`/`next_track`/`previous_track`, dll — cek `--check-config`),
+- Slots: `rotate_left`, `rotate_right`, `press`, `press_rotate_left`, `press_rotate_right`.
+- Types: `key`/`shortcut` (key names: `control`, `shift`, `alt`, `command`,
+  letters/digits, `f1..f12`, `tab`, `return`, media `volume_up`/`volume_down`/
+  `play_pause`/`next_track`/`previous_track`, etc — check with `--check-config`),
   `mouse` (`keys: ["left"|"right"|"middle"]`), `scroll` (`keys: ["up"|"down"|"left"|"right"]`),
-  `command` (`keys`: array argv, mis. `["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%+"]`),
+  `command` (`keys`: argv array, e.g. `["wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "5%+"]`),
   `noop`.
-- `description` bebas, dipakai di log/GUI nanti.
+- `description` is free-form, used in logs/GUI.
 
 ## GUI — `gui/anticater-gui.py`
 
-Editor `app-mapping.json` + kontrol daemon dalam satu antarmuka web lokal
-(tanpa dependensi tambahan; validasi kunci dipinjam dari daemon):
+An `app-mapping.json` editor plus daemon control in one local web interface
+(no extra dependencies; key validation is borrowed from the daemon):
 
 ```bash
-python3 gui/anticater-gui.py --open     # buka http://127.0.0.1:8099 di browser
+python3 gui/anticater-gui.py --open     # open http://127.0.0.1:8099 in the browser
 python3 gui/anticater-gui.py --config ~/.config/anticater/app-mapping.json
 ```
 
-Fitur:
+Features:
 
-- Edit 5 slot gestur per profil (global & per WM_CLASS), simpan atomik
-  (temp + rename); daemon **hot-reload** — edit langsung aktif tanpa restart
-- Template siap pakai: Browser, Menulis kode, Media, Desain, Kliping
-- Tambah app dari daftar WM_CLASS window aktif (`hyprctl clients`) atau manual
-- Tombol nyalakan/matikan daemon + log live; badge fokus window aktif
-- Aksi `command` ditulis sebagai string argv (dipecah `shlex` saat simpan)
-- Saat GUI ditutup, daemon yang GUI ini hidupkan ikut dimatikan
-  (daemon yang dijalankan terpisah tidak disentuh)
+- Edit the 5 gesture slots per profile (global & per WM_CLASS); atomic saves
+  (temp + rename); the daemon **hot-reloads** — edits take effect without a restart
+- Ready-made templates: Browser, Coding, Media, Design, Clipboard
+- Add an app from the active window's WM_CLASS list (`hyprctl clients`) or manually
+- Start/stop the daemon plus a live log; active-window focus badge
+- `command` actions are written as argv strings (split with `shlex` on save)
+- When the GUI closes, the daemon started by it is stopped as well
+  (daemons started separately are left alone)
 
-## Probe
+## Probes
 
 ```bash
-# probe input (perlu python-evdev)
+# input probe (requires python-evdev)
 python3 probes/probe_evdev.py --list
 python3 probes/probe_evdev.py
 
-# probe konfig/LED (device harus DICOLOK KABEL — dongle input-only)
+# config/LED probe (device MUST be CABLE-CONNECTED — the dongle is input-only)
 python3 probes/probe_hidraw.py --list
 python3 probes/probe_hidraw.py --query-led
 python3 probes/probe_hidraw.py --set-led 2 --variant knobctl
 python3 probes/probe_hidraw.py --sniff 120
 ```
 
-Perintah detail: `probes/README.md`.
+Detailed commands: `probes/README.md`.
 
-## Struktur
+## Layout
 
 ```text
 daemon/
-  anticaterd.py          daemon per-app: evdev+EVIOCGRAB → hyprctl → aksi uinput/shell + LED status
+  anticaterd.py          per-app daemon: evdev+EVIOCGRAB → hyprctl → uinput/shell actions + status LED
 config/
-  app-mapping.json       config default (format kompatibel repo macOS)
+  app-mapping.json       default config (format compatible with the macOS repo)
 gui/
-  anticater-gui.py       editor web lokal + kontrol daemon (stdlib)
+  anticater-gui.py       local web editor + daemon control (stdlib)
 probes/
-  probe_evdev.py         input: gestur knob via evdev
-  probe_hidraw.py        konfig: LED, query, sniff baterai, binding
+  probe_evdev.py         input: knob gestures via evdev
+  probe_hidraw.py        config: LED, query, battery sniff, binding
 docs/
-  device-protocol.md     protokol HID konsolidasi (varian vk01 & knobctl — CH57x terverifikasi)
+  device-protocol.md     consolidated HID protocol (vk01 & knobctl variants — CH57x verified)
 rules/
-  60-anticater.rules     udev: akses hidraw + input tanpa sudo
+  60-anticater.rules     udev: hidraw + input access without sudo
 ```
 
-## Kredit
+## Credits
 
-- [dreamug/anticater-knob-control](https://github.com/dreamug/anticater-knob-control) — proyek asli
-- [x0rloser/anticater_vk01](https://github.com/x0rloser/anticater_vk01) — RE read + LED
-- [zackwag/anticater-web](https://github.com/zackwag/anticater-web) — protokol lengkap WebHID
-- [ciiiii/knobctl](https://github.com/ciiiii/knobctl) — varian protokol CH57x
-- [zerni/ha-ble-knob](https://github.com/zerni/ha-ble-knob) — input BLE Linux
-- [frostvalley-hussey/vk01-anticater](https://github.com/frostvalley-hussey/vk01-anticater) — daemon macOS per-app
+- [dreamug/anticater-knob-control](https://github.com/dreamug/anticater-knob-control) — original project
+- [x0rloser/anticater_vk01](https://github.com/x0rloser/anticater_vk01) — read/LED reverse engineering
+- [zackwag/anticater-web](https://github.com/zackwag/anticater-web) — full WebHID protocol
+- [ciiiii/knobctl](https://github.com/ciiiii/knobctl) — CH57x protocol variant
+- [zerni/ha-ble-knob](https://github.com/zerni/ha-ble-knob) — Linux BLE input
+- [frostvalley-hussey/vk01-anticater](https://github.com/frostvalley-hussey/vk01-anticater) — macOS per-app daemon
